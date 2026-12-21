@@ -1,0 +1,53 @@
+---
+import type { LinhaClassificacaoPublica } from '../tabelas-publicadas.ts';
+
+interface Props {
+  linhas: LinhaClassificacaoPublica[];
+  titulo?: string;
+}
+
+const { linhas, titulo } = Astro.props;
+---
+<section class="grupo-classificacao">
+  {titulo && <h3>{titulo}</h3>}
+  {linhas.length === 0 ? (
+    <p class="vazio">Ainda não há jogos encerrados suficientes para calcular esta tabela.</p>
+  ) : (
+    <div class="tabela-rolavel">
+      <table class="tabela-scout tabela-classificacao">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Equipe</th>
+            <th>P</th>
+            <th>J</th>
+            <th>V</th>
+            <th>E</th>
+            <th>D</th>
+            <th>GP</th>
+            <th>GC</th>
+            <th>SG</th>
+            <th>%</th>
+          </tr>
+        </thead>
+        <tbody>
+          {linhas.map(linha => (
+            <tr>
+              <td>{linha.posicao}</td>
+              <td><strong>{linha.nome}</strong></td>
+              <td><strong>{linha.pontos}</strong></td>
+              <td>{linha.jogos}</td>
+              <td>{linha.vitorias}</td>
+              <td>{linha.empates}</td>
+              <td>{linha.derrotas}</td>
+              <td>{linha.golsPro}</td>
+              <td>{linha.golsContra}</td>
+              <td>{linha.saldo > 0 ? `+${linha.saldo}` : linha.saldo}</td>
+              <td>{linha.aproveitamento.toFixed(1)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</section>

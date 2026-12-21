@@ -1,0 +1,123 @@
+---
+import Base from '../../layouts/Base.astro';
+import { carregarEquipe, equipes, portalDoAtleta } from '../../equipes-publicadas.ts';
+import { estiloDaImagem } from '../../imagens-noticia.ts';
+
+export async function getStaticPaths() {
+  return equipes.map(equipe => ({ params: { slug: equipe.slug } }));
+}
+
+const { slug } = Astro.params;
+const equipe = slug ? await carregarEquipe(slug) : null;
+
+if (!equipe) {
+  return Astro.redirect('/equipes/');
+}
+
+const iniciais = (nome: string) =>
+  nome.split(/\s+/).filter(Boolean).slice(0, 2).map(parte => parte[0]?.toUpperCase() ?? '').join('');
+
+const dataHora = (valor?: string | null) => {
+  if (!valor) return 'Data a confirmar';
+  const data = new Date(valor);
+  if (Number.isNaN(data.getTime())) return 'Data a confirmar';
+  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(data);
+};
+
+const rotuloSelo = (atleta: { selo: string | null; ligaVerificadora?: string | null }) => {
+  if (atleta.selo === 'ambos') return 'Central + Liga';
+  if (atleta.selo === 'central') return 'Verificado pela Central';
+  if (atleta.selo === 'liga') return `Verificado por ${atleta.ligaVerificadora ?? 'liga'}`;
+  return '';
+};
+
+const cor = equipe.cores?.primaria ?? '#6422ab';
+---
+
+<Base titulo={`${equipe.nome} · Equipe`}>
+  <section
+    class="equipe-hero"
+    style={`background:linear-gradient(135deg, ${cor} 0%, #281044 78%)`}
+    aria-labelledby="titulo-equipe"
+  >
+    <span class="equipe-escudo grande">
+      {equipe.escudo ? <img src={equipe.escudo} alt={`Escudo de ${equipe.nome}`} /> : iniciais(equipe.nome)}
+    </span>
+    <div class="equipe-hero-texto">
+      <p class="edicao clara">
+        {equipe.liga?.nome ?? 'Liga'} · {equipe.categoria ?? 'Categoria'} · {equipe.modalidade ?? 'Fut7'}
+      </p>
+      <h1 id="titulo-equipe">{equipe.nome}</h1>
+      <p class="equipe-meta">
+        {[equipe.cidade, equipe.regiao].filter(Boolean).join(' · ') || 'Fut7 amador'}
+      </p>
+      {equipe.ficticia && <p class="selo-scout">Equipe de demonstração</p>}
+      <div class="equipe-acoes">
+        {equipe.tabelaUrl && (
+          <a class="botao" href={equipe.tabelaUrl} target="_blank" rel="noreferrer">
+            Ver tabela oficial
+          </a>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="titulo-elenco">
+    <h2 id="titulo-elenco">Elenco</h2>
+    {equipe.elenco.length === 0 ? (
+      <p class="liga-vazia">Nenhum atleta verificado com vínculo ativo nesta equipe.</p>
+    ) : (
+      <ul class="cards-scout">
+        {equipe.elenco.map(atleta => (
+          <li class="card-scout">
+            <a class="card-scout-foto" href={`${portalDoAtleta}/atleta/${atleta.slug}`}>
+              <span>{iniciais(String(atleta.nomeEsportivo ?? 'A'))}</span>
+            </a>
+            <div class="card-scout-corpo">
+              <a class="card-scout-nome" href={`${portalDoAtleta}/atleta/${atleta.slug}`}>
+                {atleta.nomeEsportivo}
+              </a>
+              <small>{atleta.posicoes?.join(' · ') || 'Posição a definir'}</small>
+              {atleta.selo && <span class="selo-scout">{rotuloSelo(atleta)}</span>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  <section aria-labelledby="titulo-jogos">
+    <h2 id="titulo-jogos">Jogos</h2>
+    {equipe.jogos.length === 0 ? (
+      <p class="liga-vazia">Nenhum jogo cadastrado para esta equipe.</p>
+    ) : (
+      <ul class="lista-jogos">
+        {equipe.jogos.map(jogo => (
+          <li class="jogo">
+            <p class="edicao">{dataHora(jogo.dataHora)}</p>
+            <h3>{jogo.mandante} × {jogo.visitante}</h3>
+            {jogo.local && <p>{jogo.local}</p>}
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  <section aria-labelledby="titulo-noticias-equipe">
+    <h2 id="titulo-noticias-equipe">Notícias</h2>
+    {equipe.noticias.length === 0 ? (
+      <p class="liga-vazia">Nenhuma matéria vinculada a esta equipe.</p>
+    ) : (
+      <ul class="lista-noticias-equipe" data-lista-infinita data-lote="6">
+        {equipe.noticias.map(noticia => (
+          <li data-item>
+            <a class="noticia" href={`/materias/${noticia.slug}/`}>
+              {noticia.foto && <img src={noticia.foto} alt="" loading="lazy" style={estiloDaImagem(noticia)} />}
+              <h3>{noticia.titulo}</h3>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</Base>

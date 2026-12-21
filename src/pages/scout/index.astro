@@ -1,0 +1,375 @@
+---
+import Base from '../../layouts/Base.astro';
+import { atletasDaBusca, destaques, portalDoAtleta, ranking } from '../../scout-publicado.ts';
+import { MODALIDADES, POSICOES } from '../../../cms/lib/dominio';
+
+const { linhas, atualizadoEm, fonte } = ranking;
+const { lista: maisCurtidos, fonte: fonteDestaques } = destaques;
+const { lista: atletas, fonte: fonteAtletas } = atletasDaBusca;
+
+const ligas = [...new Set(atletas.map(atleta => atleta.liga).filter(Boolean))] as string[];
+const categorias = [...new Set(atletas.map(atleta => atleta.categoria).filter(Boolean))] as string[];
+
+const iniciais = (nome: string) =>
+  nome.split(/\s+/).filter(Boolean).slice(0, 2).map(parte => parte[0]?.toUpperCase() ?? '').join('');
+
+const rotulosDeSelo: Record<string, string> = {
+  'autodeclarado': 'Autodeclarado',
+  'revisado-pela-liga': 'Liga',
+  'revisado-pelo-scout': 'Scout',
+  'revisado-por-ambos': 'Liga + Scout',
+};
+
+const dicasDeSelo: Record<string, string> = {
+  'central': 'Perfil verificado pela Central das Ligas.',
+  'liga': 'Perfil verificado pela liga responsável.',
+  'ambos': 'Perfil verificado pela Central e pela liga.',
+  null: 'Perfil ainda sem verificação.',
+};
+
+const rotuloSeloAtleta = (selo: string | null, liga?: string | null) => {
+  if (selo === 'ambos') return 'Central + Liga';
+  if (selo === 'central') return 'Central';
+  if (selo === 'liga') return liga ?? 'Liga';
+  return 'Sem selo';
+};
+
+const dataDeAtualizacao = atualizadoEm
+  ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(atualizadoEm))
+  : null;
+---
+
+<Base titulo="Scout">
+  <p class="edicao">Módulo scout · estatística verificada</p>
+  <h1>Scout</h1>
+  <p class="intro">
+    Busque atletas, veja os mais curtidos e o ranking oficial. Só entra no ranking o que foi verificado
+    pela liga e/ou pela equipe de scout.
+  </p>
+
+  <section id="buscar" aria-labelledby="titulo-busca">
+    <h2 id="titulo-busca">Buscar atletas</h2>
+
+    {atletas.length === 0 ? (
+      <p class="liga-vazia">
+        {fonteAtletas === 'sem-cms'
+          ? 'A busca é publicada quando o portal é gerado com o painel conectado (CMS_URL).'
+          : 'Nenhum atleta público disponível ainda.'}
+      </p>
+    ) : (
+      <>
+        <div class="filtros-equipes">
+          <div>
+            <label for="busca-atleta">Nome do atleta</label>
+            <input class="busca" id="busca-atleta" type="search" placeholder="Mínimo 3 letras" autocomplete="off" />
+            <small class="dica-busca" id="dica-atleta" hidden>Digite ao menos 3 letras.</small>
+          </div>
+          <div>
+            <label for="filtro-atleta-liga">Liga</label>
+            <select id="filtro-atleta-liga">
+              <option value="">Todas as ligas</option>
+              {ligas.map(liga => <option value={liga}>{liga}</option>)}
+            </select>
+          </div>
+          <div>
+            <label for="filtro-atleta-posicao">Posição</label>
+            <select id="filtro-atleta-posicao">
+              <option value="">Todas</option>
+              {POSICOES.map(posicao => <option value={posicao.value}>{posicao.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label for="filtro-atleta-modalidade">Modalidade</label>
+            <select id="filtro-atleta-modalidade">
+              <option value="">Todas</option>
+              {MODALIDADES.map(modalidade => <option value={modalidade.value}>{modalidade.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label for="filtro-atleta-categoria">Categoria</label>
+            <select id="filtro-atleta-categoria">
+              <option value="">Todas</option>
+              {categorias.map(categoria => <option value={categoria}>{categoria}</option>)}
+            </select>
+          </div>
+          <div>
+            <label for="filtro-atleta-selo">Verificação</label>
+            <select id="filtro-atleta-selo">
+              <option value="">Todos</option>
+              <option value="central">Central</option>
+              <option value="liga">Liga</option>
+              <option value="ambos">Central + Liga</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="sem-atletas" role="status" hidden>Nenhum atleta encontrado.</p>
+        <p class="nota-scout" id="contagem-atletas">{atletas.length} atleta(s)</p>
+
+        <ul class="cards-scout" id="lista-atletas">
+          {atletas.map(atleta => (
+            <li
+              class="card-scout"
+              data-busca={`${atleta.nome} ${atleta.equipe ?? ''} ${atleta.liga ?? ''}`.toLowerCase()}
+              data-liga={atleta.liga ?? ''}
+              data-posicao={atleta.posicoes.join(' ')}
+              data-modalidade={atleta.modalidade ?? ''}
+              data-categoria={atleta.categoria ?? ''}
+              data-selo={atleta.selo ?? ''}
+            >
+              <a class="card-scout-foto" href={`${portalDoAtleta}/atleta/${atleta.slug}`}>
+                {atleta.foto
+                  ? <img src={atleta.foto} alt={`Foto de ${atleta.nome}`} loading="lazy" />
+                  : <span>{iniciais(atleta.nome)}</span>}
+              </a>
+              <div class="card-scout-corpo">
+                <a class="card-scout-nome" href={`${portalDoAtleta}/atleta/${atleta.slug}`}>
+                  {atleta.nome}
+                </a>
+                <small>
+                  {[
+                    atleta.posicoes.join(' · '),
+                    atleta.categoria,
+                    atleta.equipe,
+                    atleta.liga,
+                  ].filter(Boolean).join(' · ')}
+                </small>
+                <div class="card-scout-rodape">
+                  <span class="selo-scout">{rotuloSeloAtleta(atleta.selo, atleta.ligaVerificadora)}</span>
+                  <span class="selo-dica-wrap">
+                    <button
+                      class="selo-info"
+                      type="button"
+                      aria-label={dicasDeSelo[atleta.selo ?? 'null']}
+                    >i</button>
+                    <span class="selo-dica" role="tooltip">{dicasDeSelo[atleta.selo ?? 'null']}</span>
+                  </span>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <nav class="paginacao" id="paginacao-atletas" aria-label="Paginação dos atletas"></nav>
+      </>
+    )}
+  </section>
+
+  <section id="curtidos" aria-labelledby="titulo-curtidos">
+    <h2 id="titulo-curtidos">Os mais curtidos</h2>
+
+    {maisCurtidos.length > 0 ? (
+      <>
+        <p class="nota-scout">
+          Cards de atletas verificados, do mais curtido para o menos. Só existe like — não há dislike.
+        </p>
+        <ul class="cards-scout">
+          {maisCurtidos.map(item => (
+            <li class="card-scout">
+              <a class="card-scout-foto" href={`${portalDoAtleta}/atleta/${item.atleta.slug}`}>
+                {item.atleta.foto
+                  ? <img src={item.atleta.foto} alt={`Foto de ${item.atleta.nomeEsportivo}`} loading="lazy" />
+                  : <span>{iniciais(String(item.atleta.nomeEsportivo ?? 'A'))}</span>}
+              </a>
+              <div class="card-scout-corpo">
+                <a class="card-scout-nome" href={`${portalDoAtleta}/atleta/${item.atleta.slug}`}>
+                  {item.atleta.nomeEsportivo}
+                </a>
+                <small>
+                  {[item.atleta.posicoes?.join(' · '), item.atleta.categoria, item.atleta.modalidade]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
+                <div class="card-scout-rodape">
+                  <span class="selo-scout">♥ {item.curtidas}</span>
+                  <a href={`${portalDoAtleta}/atleta/${item.atleta.slug}`}>Curtir</a>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </>
+    ) : (
+      <p class="liga-vazia">
+        {fonteDestaques === 'sem-cms'
+          ? 'Os destaques aparecem quando o portal é gerado com o painel conectado (CMS_URL).'
+          : 'Nenhum atleta verificado com curtidas ainda.'}
+      </p>
+    )}
+  </section>
+
+  <section id="ranking" aria-labelledby="titulo-ranking">
+    <h2 id="titulo-ranking">Ranking oficial</h2>
+
+    {linhas.length > 0 ? (
+      <>
+        <div class="tabela-rolavel">
+          <table class="tabela-scout">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Atleta</th>
+                <th>
+                  Selo
+                  <span class="selo-dica-wrap">
+                    <button
+                      class="selo-info"
+                      type="button"
+                      aria-label="Autodeclarado: sem revisão. Liga: revisado pela liga. Scout: revisado pelo scout. Liga + Scout: revisado por ambos."
+                    >i</button>
+                    <span class="selo-dica" role="tooltip">
+                      Autodeclarado: sem revisão. Liga: revisado pela liga. Scout: revisado pelo scout.
+                      Liga + Scout: revisado por ambos.
+                    </span>
+                  </span>
+                </th>
+                <th>J</th>
+                <th>Gols</th>
+                <th>Assist.</th>
+                <th>Defesas</th>
+                <th>CA</th>
+                <th>CV</th>
+              </tr>
+            </thead>
+            <tbody>
+              {linhas.map(linha => (
+                <tr>
+                  <td>{linha.posicao}</td>
+                  <td>
+                    <strong>{linha.atleta?.nomeEsportivo ?? 'Atleta'}</strong>
+                    {linha.envios > 1 && <small> · {linha.envios} envios</small>}
+                  </td>
+                  <td>
+                    <span class="selo-scout">{rotulosDeSelo[linha.selo] ?? linha.selo}</span>
+                    <span class="selo-dica-wrap">
+                      <button
+                        class="selo-info"
+                        type="button"
+                        aria-label="Selo derivado das revisões aprovadas da versão atual."
+                      >i</button>
+                      <span class="selo-dica" role="tooltip">Selo derivado das revisões aprovadas da versão atual.</span>
+                    </span>
+                  </td>
+                  <td>{linha.metricas.jogos}</td>
+                  <td>{linha.metricas.gols}</td>
+                  <td>{linha.metricas.assistencias}</td>
+                  <td>{linha.metricas.defesas}</td>
+                  <td>{linha.metricas.cartoesAmarelos}</td>
+                  <td>{linha.metricas.cartoesVermelhos}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="nota-scout">
+          Cada envio entra uma única vez, mesmo quando a liga e o scout aprovam.
+          {dataDeAtualizacao && ` Atualizado em ${dataDeAtualizacao}.`}
+        </p>
+      </>
+    ) : (
+      <p class="liga-vazia">
+        {fonte === 'sem-cms'
+          ? 'O ranking é publicado quando o portal é gerado com o painel conectado (CMS_URL).'
+          : fonte === 'indisponivel'
+            ? 'O ranking não respondeu durante a geração do portal. Ele volta na próxima publicação.'
+            : 'Ainda não há estatística verificada neste ciclo.'}
+      </p>
+    )}
+  </section>
+</Base>
+
+{atletas.length > 0 && (
+  <script>
+    const busca = document.querySelector<HTMLInputElement>('#busca-atleta')!;
+    const liga = document.querySelector<HTMLSelectElement>('#filtro-atleta-liga')!;
+    const posicao = document.querySelector<HTMLSelectElement>('#filtro-atleta-posicao')!;
+    const modalidade = document.querySelector<HTMLSelectElement>('#filtro-atleta-modalidade')!;
+    const categoria = document.querySelector<HTMLSelectElement>('#filtro-atleta-categoria')!;
+    const selo = document.querySelector<HTMLSelectElement>('#filtro-atleta-selo')!;
+    const itens = [...document.querySelectorAll<HTMLElement>('.card-scout[data-busca]')];
+    const aviso = document.querySelector<HTMLElement>('#sem-atletas')!;
+    const nav = document.querySelector<HTMLElement>('#paginacao-atletas')!;
+    const contagem = document.querySelector<HTMLElement>('#contagem-atletas')!;
+    const dica = document.querySelector<HTMLElement>('#dica-atleta')!;
+    const porPagina = 9;
+    let paginaAtual = 1;
+    let filtrados = itens;
+
+    const normalizar = (texto: string) =>
+      texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+    const distancia = (a: string, b: string): number => {
+      if (Math.abs(a.length - b.length) > 1) return 2;
+      const matriz = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+      for (let j = 1; j <= b.length; j += 1) matriz[0][j] = j;
+      for (let i = 1; i <= a.length; i += 1) {
+        for (let j = 1; j <= b.length; j += 1) {
+          const custo = a[i - 1] === b[j - 1] ? 0 : 1;
+          matriz[i][j] = Math.min(matriz[i - 1][j] + 1, matriz[i][j - 1] + 1, matriz[i - 1][j - 1] + custo);
+        }
+      }
+      return matriz[a.length][b.length];
+    };
+
+    const combina = (texto: string, termo: string): boolean => {
+      if (termo.length < 3) return true;
+      const normalizado = normalizar(texto);
+      if (normalizado.includes(termo)) return true;
+      return normalizado.split(/\s+/).some(palavra => palavra.startsWith(termo) || distancia(palavra, termo) <= 1);
+    };
+
+    function filtrar() {
+      const termo = normalizar(busca.value);
+      const curto = termo.length > 0 && termo.length < 3;
+      dica.hidden = !curto;
+
+      filtrados = itens.filter(item =>
+        (curto || combina(item.dataset.busca ?? '', termo)) &&
+        (!liga.value || item.dataset.liga === liga.value) &&
+        (!posicao.value || (item.dataset.posicao ?? '').includes(posicao.value)) &&
+        (!modalidade.value || item.dataset.modalidade === modalidade.value) &&
+        (!categoria.value || item.dataset.categoria === categoria.value) &&
+        (!selo.value || item.dataset.selo === selo.value));
+
+      paginaAtual = 1;
+      desenhar();
+    }
+
+    function desenhar() {
+      const totalPaginas = Math.max(1, Math.ceil(filtrados.length / porPagina));
+      if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
+
+      itens.forEach(item => { item.hidden = true; });
+      filtrados
+        .slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina)
+        .forEach(item => { item.hidden = false; });
+
+      aviso.hidden = filtrados.length > 0;
+      contagem.textContent = `${filtrados.length} atleta(s) · página ${paginaAtual} de ${totalPaginas}`;
+
+      nav.innerHTML = '';
+      for (let pagina = 1; pagina <= totalPaginas; pagina += 1) {
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'pagina-botao';
+        botao.textContent = String(pagina);
+        botao.setAttribute('aria-label', `Página ${pagina}`);
+        if (pagina === paginaAtual) botao.setAttribute('aria-current', 'page');
+        botao.addEventListener('click', () => {
+          paginaAtual = pagina;
+          desenhar();
+          document.querySelector('#lista-atletas')?.scrollIntoView({ block: 'start' });
+        });
+        nav.appendChild(botao);
+      }
+    }
+
+    busca.addEventListener('input', filtrar);
+    liga.addEventListener('change', filtrar);
+    posicao.addEventListener('change', filtrar);
+    modalidade.addEventListener('change', filtrar);
+    categoria.addEventListener('change', filtrar);
+    selo.addEventListener('change', filtrar);
+    desenhar();
+  </script>
+)}

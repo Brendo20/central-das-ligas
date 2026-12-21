@@ -1,0 +1,55 @@
+---
+import Base from '../layouts/Base.astro';
+import { dadosLegais } from '../site.ts';
+---
+<Base
+  titulo="Política de cookies"
+  descricao="Quais cookies e armazenamento local a Central das Ligas usa e como você pode controlá-los."
+>
+  <div class="legal">
+    <h1>Política de cookies</h1>
+    <p class="atualizado">Atualizado em {dadosLegais.atualizadoEm}</p>
+
+    <p>
+      Usamos o mínimo de cookies e armazenamento local necessário para o funcionamento da plataforma.
+      Não usamos cookies de publicidade nem rastreadores de terceiros para perfilamento.
+    </p>
+
+    <h2>1. O que usamos</h2>
+    <ul>
+      <li>
+        <strong>Sessão (essencial):</strong> cookie <code>httpOnly</code> que mantém você autenticado
+        no portal do atleta. Sem ele, login e painel não funcionam. Expira ao sair ou após o prazo de
+        validade da sessão.
+      </li>
+      <li>
+        <strong>Preferência de liga:</strong> chave <code>giro7:liga-favorita</code> no
+        <code>localStorage</code> para abrir sua liga no atalho “Minha Liga”. Fica apenas no seu
+        navegador.
+      </li>
+      <li>
+        <strong>Segurança:</strong> registros de acesso e limites de requisição podem usar
+        identificadores técnicos para prevenir abuso. Não são usados para publicidade.
+      </li>
+    </ul>
+
+    <h2>2. Cookies de terceiros</h2>
+    <p>
+      O portal pode carregar imagens hospedadas em serviços externos e usar um provedor de e-mail
+      transacional. Esses serviços não recebem cookies nossos. Se no futuro adotarmos métricas de
+      audiência ou anúncios, esta política será atualizada e o consentimento solicitado quando exigido.
+    </p>
+
+    <h2>3. Como controlar</h2>
+    <p>
+      Você pode bloquear ou apagar cookies nas configurações do navegador. Bloquear o cookie de sessão
+      impede o login. Para limpar a preferência de liga, apague os dados do site no navegador.
+    </p>
+
+    <h2>4. Contato</h2>
+    <p>
+      Dúvidas sobre cookies e privacidade:
+      <a href={`mailto:${dadosLegais.encarregado}`}>{dadosLegais.encarregado}</a>.
+    </p>
+  </div>
+</Base>

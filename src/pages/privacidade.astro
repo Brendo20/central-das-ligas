@@ -1,0 +1,100 @@
+---
+import Base from '../layouts/Base.astro';
+import { dadosLegais } from '../site.ts';
+---
+<Base
+  titulo="Política de privacidade"
+  descricao="Como a Central das Ligas coleta, usa, armazena e protege dados pessoais, conforme a LGPD."
+>
+  <div class="legal">
+    <h1>Política de privacidade</h1>
+    <p class="atualizado">Atualizado em {dadosLegais.atualizadoEm}</p>
+
+    <p>
+      Esta política explica como {dadosLegais.empresa} trata dados pessoais na Central das Ligas, em
+      conformidade com a Lei Geral de Proteção de Dados (Lei 13.709/2018). O encarregado pelo
+      tratamento pode ser contatado em
+      <a href={`mailto:${dadosLegais.encarregado}`}>{dadosLegais.encarregado}</a>.
+    </p>
+
+    <h2>1. Dados que coletamos</h2>
+    <ul>
+      <li><strong>Cadastro:</strong> nome, e-mail, senha (armazenada com hash), papel de acesso.</li>
+      <li><strong>Perfil esportivo:</strong> nome esportivo, nome completo, data de nascimento,
+        modalidade, posições, categoria, bio, cidade/região e foto.</li>
+      <li><strong>Vínculos e estatísticas:</strong> equipes, ligas, competições, métricas de jogo,
+        evidências enviadas e histórico de revisões.</li>
+      <li><strong>Uso:</strong> data e hora de acesso, endereço IP, navegador e páginas visitadas,
+        para segurança e métricas agregadas.</li>
+      <li><strong>Comunicação:</strong> mensagens trocadas com a administração e notificações.</li>
+    </ul>
+
+    <h2>2. Para que usamos</h2>
+    <ul>
+      <li>Autenticar a conta e manter a segurança da plataforma.</li>
+      <li>Exibir o perfil público, o ranking e os cards, conforme sua visibilidade escolhida.</li>
+      <li>Validar estatísticas com ligas e scout e prevenir fraude ou duplicidade.</li>
+      <li>Enviar confirmação de conta, redefinição de senha e avisos operacionais.</li>
+      <li>Cumprir obrigações legais e responder a solicitações de autoridades.</li>
+    </ul>
+
+    <h2>3. Bases legais</h2>
+    <p>
+      Tratamos dados com base na execução de contrato (uso da plataforma), consentimento (perfil
+      público, imagem e comunicações opcionais), cumprimento de obrigação legal e legítimo interesse
+      (segurança, prevenção a fraude e melhoria do serviço).
+    </p>
+
+    <h2>4. Compartilhamento</h2>
+    <p>
+      Não vendemos dados pessoais. Compartilhamos o mínimo necessário com provedores de
+      infraestrutura, armazenamento de arquivos, envio de e-mail e análise de erros, sempre sob
+      contrato e finalidade limitada. Dados de perfil marcados como públicos podem ser vistos por
+      qualquer visitante e indexados por buscadores.
+    </p>
+
+    <h2>5. Retenção</h2>
+    <p>
+      Mantemos os dados enquanto a conta existir e pelo prazo necessário para cumprir obrigações
+      legais, resolver disputas e manter a integridade do histórico esportivo. Registros de acesso
+      são mantidos pelo prazo legal aplicável. Após o prazo, os dados são eliminados ou anonimizados.
+    </p>
+
+    <h2>6. Seus direitos</h2>
+    <p>
+      Você pode solicitar confirmação de tratamento, acesso, correção, anonimização, bloqueio,
+      eliminação, portabilidade e informação sobre compartilhamento, além de revogar consentimentos.
+      Use o canal do encarregado. Responderemos nos prazos da LGPD.
+    </p>
+    <p>
+      A remoção de dados pode limitar a exibição do perfil e do histórico esportivo. Estatísticas já
+      consolidadas em ranking podem ser mantidas de forma anonimizada para preservar a série histórica.
+    </p>
+
+    <h2>7. Segurança</h2>
+    <p>
+      Adotamos senhas com hash, sessões com cookie httpOnly, controle de acesso por papel, limites de
+      requisição e registro de erros. Nenhum sistema é totalmente imune; em caso de incidente
+      relevante, comunicaremos os titulares e a ANPD conforme a lei.
+    </p>
+
+    <h2>8. Menores de idade</h2>
+    <p>
+      O cadastro de menores exige consentimento e acompanhamento de responsável legal. Perfis de
+      menores não são publicados enquanto o fluxo de consentimento não estiver validado. Responsáveis
+      podem solicitar acesso, correção ou remoção pelo canal do encarregado.
+    </p>
+
+    <h2>9. Transferência internacional</h2>
+    <p>
+      Alguns provedores de infraestrutura podem processar dados fora do Brasil. Nesses casos,
+      exigimos cláusulas contratuais e salvaguardas compatíveis com a LGPD.
+    </p>
+
+    <h2>10. Atualizações</h2>
+    <p>
+      Esta política pode mudar. A data de atualização é exibida no topo e mudanças relevantes são
+      comunicadas na plataforma ou por e-mail.
+    </p>
+  </div>
+</Base>

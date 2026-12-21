@@ -1,30 +1,98 @@
 ---
 import '../portal.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/inter/800.css';
+import '@fontsource/inter/900.css';
+import '@fontsource/inter/900-italic.css';
 import { ligas } from '../ligas.js';
-const { titulo } = Astro.props;
+import { portalDoAtleta } from '../portal-url.ts';
+import { descricaoPadrao, imagemPadrao, nomeDoSite, site, urlAbsoluta } from '../site.ts';
+
+interface Props {
+  titulo: string;
+  descricao?: string;
+  imagem?: string | null;
+  tipo?: 'website' | 'article';
+  noindex?: boolean;
+  dadosEstruturados?: Record<string, unknown> | null;
+}
+
+const {
+  titulo,
+  descricao = descricaoPadrao,
+  imagem,
+  tipo = 'website',
+  noindex = false,
+  dadosEstruturados = null,
+} = Astro.props;
+
+const portal = portalDoAtleta;
+const tituloCompleto = `${titulo} | ${nomeDoSite}`;
+const canonical = new URL(Astro.url.pathname, site).toString();
+const imagemSocial = urlAbsoluta(imagem ?? imagemPadrao);
+const descricaoCurta = descricao.length > 200 ? `${descricao.slice(0, 197).trimEnd()}…` : descricao;
+// `<` vira sequência unicode para o JSON-LD não fechar a tag de script cedo.
+const jsonLd = dadosEstruturados
+  ? JSON.stringify(dadosEstruturados).replace(/</g, '\\u003c')
+  : null;
 ---
 <!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{titulo} | Central das Ligas</title>
+  <title>{tituloCompleto}</title>
+  <meta name="description" content={descricaoCurta} />
+  <link rel="canonical" href={canonical} />
+  {noindex && <meta name="robots" content="noindex, nofollow" />}
+  <meta name="theme-color" content="#4c1d95" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+  <meta property="og:type" content={tipo} />
+  <meta property="og:site_name" content={nomeDoSite} />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:title" content={tituloCompleto} />
+  <meta property="og:description" content={descricaoCurta} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={imagemSocial} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={tituloCompleto} />
+  <meta name="twitter:description" content={descricaoCurta} />
+  <meta name="twitter:image" content={imagemSocial} />
+
+  {jsonLd && (
+    <script type="application/ld+json" set:html={jsonLd} />
+  )}
 </head>
 <body data-ligas={JSON.stringify(ligas.map(liga => liga.slug))}>
-  <header><div class="barra"><a class="marca" href="/">Central<span> das Ligas</span></a><small>FUT7 AMADOR</small><nav aria-label="Principal"><a href="/">Início</a><a href="/#ultimas">Notícias</a><a href="/minha-liga/">Minha Liga</a><a href="/ligas/">Ligas</a><a href="/agenda/">Agenda</a></nav></div></header>
-  <main><slot /></main>
-  <footer>Central das Ligas · Protótipo editorial</footer>
+  <a class="pular-para-conteudo" href="#conteudo">Pular para o conteúdo</a>
+  <header><div class="barra"><a class="marca" href="/">Central<span> das Ligas</span></a><nav aria-label="Principal"><a href="/">Início</a><a href="/#ultimas">Notícias</a><a href="/minha-liga/">Minha Liga</a><a href="/ligas/">Ligas</a><a href="/equipes/">Equipes</a><a href="/tabelas/">Tabelas</a><a href="/scout/">Scout</a><a class="entrar" href={`${portal}/entrar`}>Entrar</a></nav></div></header>
+  <main id="conteudo"><slot /></main>
+  <footer>
+    <div class="rodape-institucional">
+      <p>{nomeDoSite} · Futebol amador com informação verificada</p>
+      <nav aria-label="Institucional">
+        <a href="/termos/">Termos de uso</a>
+        <a href="/privacidade/">Privacidade</a>
+        <a href="/cookies/">Cookies</a>
+      </nav>
+    </div>
+  </footer>
   <nav class="mobile" aria-label="Menu no celular">
     <a href="/"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10H3z M9 20v-6h6v6"/></svg>Início</a>
     <a href="/minha-liga/"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg>Minha Liga</a>
     <a href="/ligas/"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/></svg>Ligas</a>
-    <a href="/agenda/"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h3m4 0h3"/></svg>Agenda</a>
+    <a href="/tabelas/"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/></svg>Tabelas</a>
     <button id="abrir" aria-haspopup="dialog"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
   </nav>
   <dialog aria-labelledby="menu-titulo">
     <form method="dialog"><button>Fechar ×</button></form>
-    <p class="menu-edicao">CENTRAL DAS LIGAS · FUT7 AMADOR</p><h2 id="menu-titulo">Menu</h2><a href="/">Início</a><a href="/#ultimas">Notícias</a><a href="/minha-liga/">Minha Liga</a><a href="/ligas/">Ligas</a><a href="/agenda/">Agenda</a>
-    <a href="/ligas/#tabelas">Tabelas das ligas</a>
+    <p class="menu-edicao">CENTRAL DAS LIGAS</p><h2 id="menu-titulo">Menu</h2><a href="/">Início</a><a href="/#ultimas">Notícias</a><a href="/minha-liga/">Minha Liga</a><a href="/ligas/">Ligas</a><a href="/tabelas/">Tabelas</a><a href="/equipes/">Equipes</a><a href="/scout/">Scout</a>
+    <a href={`${portal}/entrar`}>Entrar no portal</a>
   </dialog>
   <script>
     const menu = document.querySelector('dialog');
@@ -51,6 +119,64 @@ const { titulo } = Astro.props;
     }
     document.querySelector('#abrir')?.addEventListener('click', () => menu?.showModal());
     menu?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => menu.close()));
+  </script>
+  <script is:inline>
+    // Carregamento progressivo de listas de notícias em qualquer página.
+    const iniciarListasInfinitas = () => {
+      document.querySelectorAll('[data-lista-infinita]').forEach(lista => {
+        if (lista.dataset.infinita === '1') return;
+        const itens = [...lista.querySelectorAll('[data-item]')];
+        const lote = Number(lista.dataset.lote ?? 6);
+        if (itens.length <= lote) return;
+        lista.dataset.infinita = '1';
+
+        let mostrados = 0;
+        const revelar = () => {
+          mostrados = Math.min(itens.length, mostrados + lote);
+          itens.forEach((item, indice) => { item.hidden = indice >= mostrados; });
+          if (mostrados >= itens.length) {
+            botao.remove();
+            window.removeEventListener('scroll', aoRolar);
+          }
+        };
+
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'botao secundario carregar-mais';
+        botao.textContent = 'Carregar mais notícias';
+        botao.addEventListener('click', revelar);
+        lista.insertAdjacentElement('afterend', botao);
+
+        const aoRolar = () => {
+          const fim = document.documentElement.scrollHeight - window.innerHeight - 500;
+          if (window.scrollY >= fim) revelar();
+        };
+
+        revelar();
+        window.addEventListener('scroll', aoRolar, { passive: true });
+      });
+    };
+
+    document.addEventListener('DOMContentLoaded', iniciarListasInfinitas, { once: true });
+    window.addEventListener('load', iniciarListasInfinitas, { once: true });
+    iniciarListasInfinitas();
+  </script>
+  <script is:inline>
+    // Tooltip do selo: hover no desktop, toque no mobile.
+    document.querySelectorAll('.selo-info').forEach((botao) => {
+      botao.addEventListener('click', () => {
+        const caixa = botao.closest('.selo-dica-wrap');
+        document.querySelectorAll('.selo-dica-wrap.aberto').forEach((outra) => {
+          if (outra !== caixa) outra.classList.remove('aberto');
+        });
+        caixa?.classList.toggle('aberto');
+      });
+    });
+    document.addEventListener('click', (evento) => {
+      if (!evento.target.closest('.selo-dica-wrap')) {
+        document.querySelectorAll('.selo-dica-wrap.aberto').forEach((caixa) => caixa.classList.remove('aberto'));
+      }
+    });
   </script>
 </body>
 </html>

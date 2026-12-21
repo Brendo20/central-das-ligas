@@ -1,0 +1,156 @@
+---
+import Base from '../../layouts/Base.astro';
+import { equipes } from '../../equipes-publicadas.ts';
+
+const ligas = [...new Set(equipes.map(equipe => equipe.liga).filter(Boolean))] as string[];
+const categorias = [...new Set(equipes.map(equipe => equipe.categoria).filter(Boolean))] as string[];
+const modalidades = [...new Set(equipes.map(equipe => equipe.modalidade).filter(Boolean))] as string[];
+
+const iniciais = (nome: string) =>
+  nome.split(/\s+/).filter(Boolean).slice(0, 2).map(parte => parte[0]?.toUpperCase() ?? '').join('');
+---
+
+<Base titulo="Equipes">
+  <p class="edicao">Times do Fut7 amador</p>
+  <h1>Equipes</h1>
+  <p class="intro">
+    Cada time com seu elenco, jogos, notícias e tabela. Filtre por liga, categoria ou modalidade.
+  </p>
+
+  {equipes.length === 0 ? (
+    <p class="liga-vazia">
+      Nenhuma equipe publicada. O portal gera esta aba a partir do painel (CMS_URL).
+    </p>
+  ) : (
+    <>
+      <div class="filtros-equipes">
+        <div>
+          <label for="busca-equipe">Buscar equipe</label>
+          <input class="busca" id="busca-equipe" type="search" placeholder="Nome, cidade ou liga" />
+        </div>
+        <div>
+          <label for="filtro-liga-equipe">Liga</label>
+          <select id="filtro-liga-equipe">
+            <option value="">Todas as ligas</option>
+            {ligas.map(liga => <option value={liga}>{liga}</option>)}
+          </select>
+        </div>
+        <div>
+          <label for="filtro-categoria">Categoria</label>
+          <select id="filtro-categoria">
+            <option value="">Todas as categorias</option>
+            {categorias.map(categoria => <option value={categoria}>{categoria}</option>)}
+          </select>
+        </div>
+        <div>
+          <label for="filtro-modalidade">Modalidade</label>
+          <select id="filtro-modalidade">
+            <option value="">Todas</option>
+            {modalidades.map(modalidade => <option value={modalidade}>{modalidade}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <p id="sem-equipes" role="status" hidden>Nenhuma equipe encontrada.</p>
+      <p class="nota-scout" id="contagem-equipes">{equipes.length} equipe(s)</p>
+
+      <ul class="cards-colecao" id="lista-equipes">
+        {equipes.map(equipe => (
+          <li
+            class="card-colecao"
+            data-busca={`${equipe.nome} ${equipe.cidade ?? ''} ${equipe.liga ?? ''}`.toLowerCase()}
+            data-liga={equipe.liga ?? ''}
+            data-categoria={equipe.categoria ?? ''}
+            data-modalidade={equipe.modalidade ?? ''}
+          >
+            <div class="card-colecao-topo">
+              <span class="card-colecao-logo" style={`background:${equipe.cores?.primaria ?? '#6422ab'};color:#fff`}>
+                {equipe.escudo
+                  ? <img src={equipe.escudo} alt={`Escudo de ${equipe.nome}`} loading="lazy" />
+                  : iniciais(equipe.nome)}
+              </span>
+              <div>
+                <p class="edicao">{equipe.liga ?? 'Liga'}</p>
+                <h2>{equipe.nome}</h2>
+                <small>
+                  {[equipe.categoria, equipe.modalidade?.toUpperCase()].filter(Boolean).join(' · ')}
+                  {equipe.cidade ? ` · ${equipe.cidade}` : ''}
+                </small>
+              </div>
+            </div>
+            <div class="card-colecao-acoes">
+              <a class="botao" href={`/equipes/${equipe.slug}/`}>Ver equipe</a>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <nav class="paginacao" id="paginacao-equipes" aria-label="Paginação das equipes"></nav>
+    </>
+  )}
+</Base>
+
+{equipes.length > 9 && (
+  <script>
+    const busca = document.querySelector<HTMLInputElement>('#busca-equipe')!;
+    const liga = document.querySelector<HTMLSelectElement>('#filtro-liga-equipe')!;
+    const categoria = document.querySelector<HTMLSelectElement>('#filtro-categoria')!;
+    const modalidade = document.querySelector<HTMLSelectElement>('#filtro-modalidade')!;
+    const itens = [...document.querySelectorAll<HTMLElement>('.card-colecao')];
+    const aviso = document.querySelector<HTMLElement>('#sem-equipes')!;
+    const nav = document.querySelector<HTMLElement>('#paginacao-equipes')!;
+    const contagem = document.querySelector<HTMLElement>('#contagem-equipes')!;
+    const porPagina = 9;
+    let paginaAtual = 1;
+    let filtrados = itens;
+
+    const normalizar = (texto: string) =>
+      texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+    function filtrar() {
+      const termo = normalizar(busca.value);
+      filtrados = itens.filter(item =>
+        normalizar(item.dataset.busca ?? '').includes(termo) &&
+        (!liga.value || item.dataset.liga === liga.value) &&
+        (!categoria.value || item.dataset.categoria === categoria.value) &&
+        (!modalidade.value || item.dataset.modalidade === modalidade.value));
+      paginaAtual = 1;
+      desenhar();
+    }
+
+    function desenhar() {
+      const totalPaginas = Math.max(1, Math.ceil(filtrados.length / porPagina));
+      if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
+
+      itens.forEach(item => { item.hidden = true; });
+      filtrados
+        .slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina)
+        .forEach(item => { item.hidden = false; });
+
+      aviso.hidden = filtrados.length > 0;
+      contagem.textContent = `${filtrados.length} equipe(s) · página ${paginaAtual} de ${totalPaginas}`;
+
+      nav.innerHTML = '';
+      for (let pagina = 1; pagina <= totalPaginas; pagina += 1) {
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'pagina-botao';
+        botao.textContent = String(pagina);
+        botao.setAttribute('aria-label', `Página ${pagina}`);
+        if (pagina === paginaAtual) botao.setAttribute('aria-current', 'page');
+        botao.addEventListener('click', () => {
+          paginaAtual = pagina;
+          desenhar();
+          document.querySelector('#lista-equipes')?.scrollIntoView({ block: 'start' });
+        });
+        nav.appendChild(botao);
+      }
+    }
+
+    busca.addEventListener('input', filtrar);
+    liga.addEventListener('change', filtrar);
+    categoria.addEventListener('change', filtrar);
+    modalidade.addEventListener('change', filtrar);
+    desenhar();
+  </script>
+)}

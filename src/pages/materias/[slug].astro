@@ -1,17 +1,44 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { noticias } from '../../noticias-publicadas.js';
+import { estiloDaImagem, fotoDaNoticia } from '../../imagens-noticia.ts';
+import { site } from '../../site.ts';
+
 export function getStaticPaths() {
   return noticias.map(noticia => ({ params: { slug: noticia.slug }, props: { noticia } }));
 }
+
 const { noticia } = Astro.props;
+const descricao = (noticia.texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+const imagem = fotoDaNoticia(noticia);
+
+const dadosEstruturados = {
+  '@context': 'https://schema.org',
+  '@type': 'NewsArticle',
+  headline: noticia.titulo,
+  description: descricao,
+  image: imagem ? [imagem] : undefined,
+  datePublished: noticia.createdAt ?? undefined,
+  dateModified: noticia.updatedAt ?? noticia.createdAt ?? undefined,
+  mainEntityOfPage: `${site}/materias/${noticia.slug}/`,
+  publisher: {
+    '@type': 'Organization',
+    name: 'Central das Ligas',
+    url: site,
+  },
+};
 ---
-<Base titulo={noticia.titulo}>
+<Base
+  titulo={noticia.titulo}
+  descricao={descricao}
+  imagem={imagem}
+  tipo="article"
+  dadosEstruturados={dadosEstruturados}
+>
   <article>
-    <a href="/">← Voltar ao início</a>
     {!import.meta.env.CMS_URL && <p class="edicao">Matéria fictícia</p>}
     <h1>{noticia.titulo}</h1>
-    {noticia.foto && <img src={noticia.foto} alt="" />}
+    {imagem && <img src={imagem} alt="" style={estiloDaImagem(noticia)} />}
     <p>{noticia.texto}</p>
   </article>
 </Base>

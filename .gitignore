@@ -2,7 +2,16 @@ node_modules/
 dist/
 .astro/
 
+# Ambiente: nunca commitar segredos
+.env
+.env.*
+!.env.example
+
 cms/.next/
 cms/next-env.d.ts
 cms/*.db*
+cms/*.tsbuildinfo
 cms/.env*
+!cms/.env.example
+cms/midia/*
+!cms/midia/.gitkeep

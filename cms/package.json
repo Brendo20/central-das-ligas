@@ -4,21 +4,37 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
-    "build": "next build"
+    "build": "next build",
+    "start": "next start",
+    "test": "tsx scripts/regras.test.ts && tsx scripts/classificacao.test.ts && tsx scripts/producao.test.ts",
+    "fila": "tsx scripts/processar-fila.ts",
+    "semear": "tsx scripts/semear.ts",
+    "migrar": "payload migrate",
+    "migrar:criar": "payload migrate:create",
+    "migrar:status": "payload migrate:status"
   },
   "dependencies": {
-    "payload": "3.91.0",
-    "@payloadcms/next": "3.91.0",
+    "@fontsource/inter": "^5.3.2",
+    "@payloadcms/db-postgres": "^3.91.0",
     "@payloadcms/db-sqlite": "3.91.0",
+    "@payloadcms/next": "3.91.0",
+    "@payloadcms/storage-s3": "^3.91.0",
+    "@payloadcms/ui": "^3.91.0",
+    "graphql": "^16.8.1",
     "next": "^16.2.6",
+    "payload": "3.91.0",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "graphql": "^16.8.1"
+    "satori": "^0.67.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "typescript": "^5.9.0",
     "@types/node": "^24.0.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0"
+    "@types/react-dom": "^19.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.0"
   }
 }

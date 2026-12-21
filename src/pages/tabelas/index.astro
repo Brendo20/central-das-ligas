@@ -1,0 +1,111 @@
+---
+import Base from '../../layouts/Base.astro';
+import { rotuloDoFormato, tabelas } from '../../tabelas-publicadas.ts';
+
+const iniciais = (nome: string) =>
+  nome.split(/\s+/).filter(Boolean).slice(0, 2).map(parte => parte[0]?.toUpperCase() ?? '').join('');
+---
+
+<Base titulo="Tabelas">
+  <p class="edicao">Campeonatos do Fut7 amador</p>
+  <h1>Tabelas</h1>
+  <p class="intro">
+    Quando o campeonato tem tabela no sistema, a classificação é calculada pelos resultados lançados.
+    Quando a tabela é externa, o botão leva ao site oficial da organização.
+  </p>
+
+  {tabelas.length === 0 ? (
+    <p class="liga-vazia">
+      Nenhum campeonato publicado. O portal gera esta aba a partir do painel (CMS_URL).
+    </p>
+  ) : (
+    <>
+      <p class="nota-scout" id="contagem-tabelas">{tabelas.length} campeonato(s)</p>
+
+      <ul class="cards-colecao" id="lista-tabelas">
+        {tabelas.map(tabela => (
+          <li class="card-colecao">
+            <div class="card-colecao-topo">
+              <span class="card-colecao-logo" style="background:#281044;color:#fff">
+                {tabela.logo
+                  ? <img src={tabela.logo} alt="" loading="lazy" />
+                  : iniciais(tabela.nome)}
+              </span>
+              <div>
+                <p class="edicao">
+                  {[tabela.liga?.nome, tabela.temporada].filter(Boolean).join(' · ')}
+                </p>
+                <h2>{tabela.nome}</h2>
+                <small>
+                  {[
+                    tabela.categoria,
+                    tabela.modalidade?.toUpperCase(),
+                    tabela.formato ? rotuloDoFormato[tabela.formato] ?? tabela.formato : null,
+                  ].filter(Boolean).join(' · ')}
+                </small>
+                {tabela.faseAtual && <small class="fase">{tabela.faseAtual}</small>}
+              </div>
+            </div>
+            <div class="card-colecao-acoes">
+              {tabela.tabelaFonte === 'sistema' ? (
+                <a class="botao" href={`/tabelas/${tabela.slug}/`}>Ver classificação</a>
+              ) : tabela.tabelaUrl ? (
+                <a class="botao" href={tabela.tabelaUrl} target="_blank" rel="noreferrer">
+                  Ver tabela oficial
+                </a>
+              ) : (
+                <span class="selo-scout">Tabela em breve</span>
+              )}
+              {tabela.tabelaFonte === 'sistema' && tabela.tabelaUrl ? (
+                <a class="botao secundario" href={tabela.tabelaUrl} target="_blank" rel="noreferrer">
+                  Tabela oficial
+                </a>
+              ) : (
+                <a class="botao secundario" href={`/tabelas/${tabela.slug}/`}>Detalhes</a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <nav class="paginacao" id="paginacao-tabelas" aria-label="Paginação das tabelas"></nav>
+    </>
+  )}
+</Base>
+
+{tabelas.length > 9 && (
+  <script>
+    const itens = [...document.querySelectorAll<HTMLElement>('.card-colecao')];
+    const nav = document.querySelector<HTMLElement>('#paginacao-tabelas')!;
+    const contagem = document.querySelector<HTMLElement>('#contagem-tabelas')!;
+    const porPagina = 9;
+    const totalPaginas = Math.ceil(itens.length / porPagina);
+    let atual = 1;
+
+    function desenhar() {
+      itens.forEach((item, indice) => {
+        item.hidden = indice < (atual - 1) * porPagina || indice >= atual * porPagina;
+      });
+
+      nav.innerHTML = '';
+      for (let pagina = 1; pagina <= totalPaginas; pagina += 1) {
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'pagina-botao';
+        botao.textContent = String(pagina);
+        botao.setAttribute('aria-label', `Página ${pagina}`);
+        if (pagina === atual) botao.setAttribute('aria-current', 'page');
+        botao.addEventListener('click', () => {
+          atual = pagina;
+          desenhar();
+          document.querySelector('#lista-tabelas')?.scrollIntoView({ block: 'start' });
+        });
+        nav.appendChild(botao);
+      }
+
+      contagem.textContent = `${itens.length} campeonato(s) · página ${atual} de ${totalPaginas}`;
+    }
+
+    desenhar();
+  </script>
+)}

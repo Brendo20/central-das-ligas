@@ -1,34 +1,126 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { ligas } from '../../ligas.js';
+
+const iniciais = (nome: string) =>
+  nome.split(/\s+/).filter(Boolean).slice(0, 2).map(parte => parte[0]?.toUpperCase() ?? '').join('');
 ---
+
 <Base titulo="Ligas">
-  <p class="edicao">Fut7 amador</p><h1>Ligas</h1><p class="intro">Acompanhe notícias e classificações dos campeonatos.</p>
-  <label for="busca-liga">Buscar liga</label><input class="busca" id="busca-liga" type="search" placeholder="Nome da liga" /><p id="sem-ligas" role="status" hidden>Nenhuma liga encontrada.</p>
-  <ul class="lista-ligas">
-    {ligas.map(liga => <li data-nome={liga.nome}><a href={`/ligas/${liga.slug}/`}><small>{liga.ficticia ? "Liga fictícia" : "Campeonato"}</small><strong>{liga.nome}</strong><span aria-hidden="true">→</span></a></li>)}
+  <p class="edicao">Fut7 amador</p>
+  <h1>Ligas</h1>
+  <p class="intro">Acompanhe notícias e o dia a dia de cada liga.</p>
+
+  <div class="busca-ligas">
+    <label for="busca-liga">Buscar liga</label>
+    <input class="busca" id="busca-liga" type="search" placeholder="Nome da liga (mínimo 3 letras)" autocomplete="off" />
+    <small class="dica-busca" id="dica-busca">A busca ignora acentos e tolera 1 erro de digitação.</small>
+  </div>
+
+  <p id="sem-ligas" role="status" hidden>Nenhuma liga encontrada.</p>
+  <p class="nota-scout" id="contagem-ligas">{ligas.length} liga(s)</p>
+
+  <ul class="cards-colecao" id="lista-ligas">
+    {ligas.map(liga => (
+      <li class="card-colecao" data-busca={`${liga.nome} ${liga.slug}`}>
+        <div class="card-colecao-topo">
+          <span class="card-colecao-logo" style="background:#281044;color:#fff">
+            {liga.escudo
+              ? <img src={liga.escudo} alt={`Escudo da ${liga.nome}`} loading="lazy" />
+              : iniciais(liga.nome)}
+          </span>
+          <div>
+            <p class="edicao">{liga.ficticia ? 'Liga fictícia' : 'Campeonato · Fut7'}</p>
+            <h2>{liga.nome}</h2>
+            <small>{liga.cidade ?? 'Fut7 amador'}</small>
+          </div>
+        </div>
+        <div class="card-colecao-acoes">
+          <a class="botao" href={`/ligas/${liga.slug}/`}>Ver liga</a>
+        </div>
+      </li>
+    ))}
   </ul>
-  <section id="tabelas">
-    <h2>Tabelas das ligas</h2>
-    <ul class="lista-ligas">
-      {ligas.filter(liga => liga.tabela).map(liga => (
-        <li><a href={liga.tabela} target="_blank" rel="noopener noreferrer">{liga.nome} ↗ (nova aba)</a></li>
-      ))}
-    </ul>
-  </section>
+
+  <nav class="paginacao" id="paginacao-ligas" aria-label="Paginação das ligas"></nav>
 </Base>
-
-
-
 
 <script>
   const busca = document.querySelector<HTMLInputElement>('#busca-liga')!;
-  const itens = document.querySelectorAll<HTMLElement>('[data-nome]');
+  const dica = document.querySelector<HTMLElement>('#dica-busca')!;
+  const itens = [...document.querySelectorAll<HTMLElement>('.card-colecao')];
   const aviso = document.querySelector<HTMLElement>('#sem-ligas')!;
-  const normalizar = (texto: string) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  const nav = document.querySelector<HTMLElement>('#paginacao-ligas')!;
+  const contagem = document.querySelector<HTMLElement>('#contagem-ligas')!;
+  const porPagina = 9;
+  let paginaAtual = 1;
+
+  const normalizar = (texto: string) =>
+    texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+  const distancia = (a: string, b: string): number => {
+    if (Math.abs(a.length - b.length) > 1) return 2;
+    const matriz = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j += 1) matriz[0][j] = j;
+    for (let i = 1; i <= a.length; i += 1) {
+      for (let j = 1; j <= b.length; j += 1) {
+        const custo = a[i - 1] === b[j - 1] ? 0 : 1;
+        matriz[i][j] = Math.min(matriz[i - 1][j] + 1, matriz[i][j - 1] + 1, matriz[i - 1][j - 1] + custo);
+      }
+    }
+    return matriz[a.length][b.length];
+  };
+
+  const combina = (texto: string, termo: string): boolean => {
+    if (termo.length < 3) return true;
+    const normalizado = normalizar(texto);
+    if (normalizado.includes(termo)) return true;
+    return normalizado
+      .split(/\s+/)
+      .some(palavra => palavra.startsWith(termo) || distancia(palavra, termo) <= 1);
+  };
+
+  let filtrados = itens;
+
+  function desenhar() {
+    const totalPaginas = Math.max(1, Math.ceil(filtrados.length / porPagina));
+    if (paginaAtual > totalPaginas) paginaAtual = totalPaginas;
+
+    itens.forEach(item => { item.hidden = true; });
+    filtrados
+      .slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina)
+      .forEach(item => { item.hidden = false; });
+
+    aviso.hidden = filtrados.length > 0;
+    contagem.textContent = `${filtrados.length} liga(s) · página ${paginaAtual} de ${totalPaginas}`;
+
+    nav.innerHTML = '';
+    for (let pagina = 1; pagina <= totalPaginas; pagina += 1) {
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.className = 'pagina-botao';
+      botao.textContent = String(pagina);
+      botao.setAttribute('aria-label', `Página ${pagina}`);
+      if (pagina === paginaAtual) botao.setAttribute('aria-current', 'page');
+      botao.addEventListener('click', () => {
+        paginaAtual = pagina;
+        desenhar();
+        document.querySelector('#lista-ligas')?.scrollIntoView({ block: 'start' });
+      });
+      nav.appendChild(botao);
+    }
+  }
+
   busca.addEventListener('input', () => {
     const termo = normalizar(busca.value);
-    itens.forEach(item => item.hidden = !normalizar(item.dataset.nome ?? '').includes(termo));
-    aviso.hidden = Array.from(itens).some(item => !item.hidden);
+    const curto = termo.length > 0 && termo.length < 3;
+    dica.hidden = !curto;
+    filtrados = curto
+      ? itens
+      : itens.filter(item => combina(item.dataset.busca ?? '', termo));
+    paginaAtual = 1;
+    desenhar();
   });
+
+  desenhar();
 </script>

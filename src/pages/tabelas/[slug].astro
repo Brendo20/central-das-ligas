@@ -1,0 +1,166 @@
+---
+import Base from '../../layouts/Base.astro';
+import Classificacao from '../../components/Classificacao.astro';
+import { rotuloDaFase, rotuloDoFormato, tabelas, type JogoPublico } from '../../tabelas-publicadas.ts';
+
+export async function getStaticPaths() {
+  return tabelas.map(tabela => ({ params: { slug: tabela.slug } }));
+}
+
+const { slug } = Astro.params;
+const tabela = tabelas.find(item => item.slug === slug);
+
+if (!tabela) {
+  return Astro.redirect('/tabelas/');
+}
+
+const iniciais = (nome: string) =>
+  nome.split(/\s+/).filter(Boolean).slice(0, 2).map(parte => parte[0]?.toUpperCase() ?? '').join('');
+
+const tabelaNoSistema = tabela.tabelaFonte === 'sistema';
+const mataMata = tabela.formato === 'mata-mata';
+const temGrupos = tabela.formato === 'grupos';
+const jogos = [...tabela.jogos].sort((a, b) => {
+  const dataA = a.dataHora ? Date.parse(a.dataHora) : Number.MAX_SAFE_INTEGER;
+  const dataB = b.dataHora ? Date.parse(b.dataHora) : Number.MAX_SAFE_INTEGER;
+  return dataA - dataB;
+});
+
+const dataDoJogo = (jogo: JogoPublico): string => {
+  if (!jogo.dataHora) return 'A definir';
+  const data = new Date(jogo.dataHora);
+  if (Number.isNaN(data.getTime())) return 'A definir';
+  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(data);
+};
+
+const resultadoDoJogo = (jogo: JogoPublico): string => {
+  if (jogo.status === 'cancelado') return 'Cancelado';
+  if (jogo.vencedorPorWo) return `W.O. (${jogo.vencedorPorWo === 'mandante' ? jogo.mandante : jogo.visitante})`;
+  if (jogo.status === 'encerrado' && jogo.golsMandante !== null && jogo.golsVisitante !== null) {
+    return `${jogo.golsMandante} × ${jogo.golsVisitante}`;
+  }
+  return '—';
+};
+---
+<Base
+  titulo={`${tabela.nome} · ${tabela.temporada}`}
+  descricao={
+    tabelaNoSistema
+      ? `Classificação, jogos e resultados de ${tabela.nome} (${tabela.temporada}).`
+      : `Tabela oficial de ${tabela.nome} (${tabela.temporada}), publicada pela organização.`
+  }
+  imagem={tabela.logo}
+>
+  <p class="edicao">
+    {[tabela.liga?.nome, tabela.temporada].filter(Boolean).join(' · ')}
+  </p>
+  <h1>{tabela.nome}</h1>
+  <p class="intro">
+    {[
+      tabela.categoria,
+      tabela.modalidade?.toUpperCase(),
+      tabela.formato ? rotuloDoFormato[tabela.formato] ?? tabela.formato : null,
+    ].filter(Boolean).join(' · ')}
+  </p>
+
+  <section class="tabela-detalhe" aria-labelledby="titulo-detalhe">
+    <span class="tabela-logo grande" style="background:#281044;color:#fff">
+      {tabela.logo ? <img src={tabela.logo} alt="" /> : iniciais(tabela.nome)}
+    </span>
+
+    <div class="tabela-detalhe-texto">
+      <h2 id="titulo-detalhe">{tabelaNoSistema ? 'Sobre o campeonato' : 'Tabela oficial'}</h2>
+      {tabela.faseAtual && <p class="nota-scout">{tabela.faseAtual}</p>}
+      {tabela.descricao && <p>{tabela.descricao}</p>}
+
+      {!tabelaNoSistema && (
+        tabela.tabelaUrl ? (
+          <>
+            <p class="vazio">A classificação é publicada pela organização do campeonato.</p>
+            <a class="botao" href={tabela.tabelaUrl} target="_blank" rel="noreferrer">
+              Abrir tabela oficial
+            </a>
+          </>
+        ) : (
+          <p class="liga-vazia">Tabela oficial ainda não publicada pela organização.</p>
+        )
+      )}
+    </div>
+  </section>
+
+  {tabelaNoSistema && (
+    <>
+      {mataMata ? (
+        <section aria-labelledby="titulo-confrontos" style="margin-top:2rem">
+          <h2 id="titulo-confrontos">Confrontos</h2>
+          <p class="vazio">
+            Campeonato de mata-mata: a classificação por pontos não se aplica. Acompanhe os jogos e
+            resultados abaixo.
+          </p>
+        </section>
+      ) : temGrupos ? (
+        <section aria-labelledby="titulo-grupos" style="margin-top:2rem">
+          <h2 id="titulo-grupos">Classificação por grupo</h2>
+          {tabela.grupos.length === 0 ? (
+            <p class="vazio">Os grupos ainda não foram publicados.</p>
+          ) : (
+            tabela.grupos.map(grupo => (
+              <Classificacao linhas={grupo.classificacao} titulo={grupo.nome} />
+            ))
+          )}
+        </section>
+      ) : (
+        <section aria-labelledby="titulo-classificacao" style="margin-top:2rem">
+          <h2 id="titulo-classificacao">Classificação</h2>
+          <Classificacao linhas={tabela.classificacao} />
+        </section>
+      )}
+
+      {tabela.tabelaUrl && (
+        <p class="vazio" style="margin-top:1rem">
+          <a class="botao secundario" href={tabela.tabelaUrl} target="_blank" rel="noreferrer">
+            Ver tabela oficial (complemento)
+          </a>
+        </p>
+      )}
+    </>
+  )}
+
+  {jogos.length > 0 && (
+    <section aria-labelledby="titulo-jogos" style="margin-top:2.5rem">
+      <h2 id="titulo-jogos">Jogos e resultados</h2>
+      <div class="tabela-rolavel">
+        <table class="tabela-scout">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Fase</th>
+              <th>Confronto</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {jogos.map(jogo => (
+              <tr>
+                <td>{dataDoJogo(jogo)}</td>
+                <td>
+                  {jogo.rodada ? `Rodada ${jogo.rodada}` : rotuloDaFase[jogo.fase ?? ''] ?? '—'}
+                  {jogo.grupo ? ` · ${jogo.grupo}` : ''}
+                </td>
+                <td>
+                  <strong>{jogo.mandante}</strong> × <strong>{jogo.visitante}</strong>
+                  {jogo.local && <div><small>{jogo.local}</small></div>}
+                </td>
+                <td>{resultadoDoJogo(jogo)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  <p class="vazio" style="margin-top:2rem">
+    <a href="/tabelas/">← Todas as tabelas</a>
+  </p>
+</Base>

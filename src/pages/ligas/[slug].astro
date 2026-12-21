@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import { ligas } from '../../ligas.js';
 import { noticias } from '../../noticias-publicadas.js';
+import { estiloDaImagem, fotoDaNoticia } from '../../imagens-noticia.ts';
 
 export function getStaticPaths() {
   return ligas.map(liga => ({ params: { slug: liga.slug }, props: { liga } }));
@@ -12,22 +13,23 @@ const relacionadas = noticias.filter(noticia => noticia.ligas?.includes(liga.slu
 ---
 <Base titulo={liga.nome}>
   <article class="liga-topo">
-    <a href="/ligas/">← Voltar às ligas</a>
     <p class="edicao">{liga.ficticia ? "Liga fictícia" : "Campeonato"}</p>
     <h1>{liga.nome}</h1>
     <div class="liga-acoes">
-    {liga.tabela && <a class="tabela-link" href={liga.tabela} target="_blank" rel="noopener noreferrer"
-       aria-label="Ver tabela (abre em nova aba)">Ver tabela <span aria-hidden="true">↗</span></a>}
       <a class="liga-favorita" href="/minha-liga/">Gerenciar favorita</a>
     </div>
     </article>
   <section id="ultimas" aria-labelledby="noticias-liga">
     <h2 id="noticias-liga">Notícias da liga</h2>
-    {relacionadas.length ? relacionadas.map(noticia => (
-      <a class="noticia" href={`/materias/${noticia.slug}/`}>
-        {noticia.foto && <img src={noticia.foto} alt="" loading="lazy" />}
-        <h3>{noticia.titulo}</h3>
-      </a>
-    )) : <p class="liga-vazia">Ainda não há notícias publicadas sobre esta liga.</p>}
+    {relacionadas.length ? (
+      <div data-lista-infinita data-lote="6">
+        {relacionadas.map(noticia => (
+          <a class="noticia" data-item href={`/materias/${noticia.slug}/`}>
+            {fotoDaNoticia(noticia) && <img src={fotoDaNoticia(noticia)} alt="" loading="lazy" style={estiloDaImagem(noticia)} />}
+            <h3>{noticia.titulo}</h3>
+          </a>
+        ))}
+      </div>
+    ) : <p class="liga-vazia">Ainda não há notícias publicadas sobre esta liga.</p>}
   </section>
 </Base>

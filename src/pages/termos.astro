@@ -1,0 +1,86 @@
+---
+import Base from '../layouts/Base.astro';
+import { dadosLegais } from '../site.ts';
+---
+<Base
+  titulo="Termos de uso"
+  descricao="Regras de uso da Central das Ligas: cadastro, conteúdo, verificação de perfis, conduta e responsabilidades."
+>
+  <div class="legal">
+    <h1>Termos de uso</h1>
+    <p class="atualizado">Atualizado em {dadosLegais.atualizadoEm}</p>
+
+    <p>
+      Estes termos regem o uso da plataforma <strong>Central das Ligas</strong>, operada por
+      {dadosLegais.empresa} (CNPJ {dadosLegais.cnpj}). Ao criar uma conta, enviar estatísticas ou
+      navegar pelo portal, você concorda com as regras abaixo. Se não concordar, não utilize a
+      plataforma.
+    </p>
+
+    <h2>1. O que a plataforma faz</h2>
+    <p>
+      A Central das Ligas reúne notícias, ligas, equipes, tabelas e perfis de atletas do futebol
+      amador. Perfis e estatísticas passam por revisão de ligas e da equipe de scout. A publicação
+      de um perfil não é garantia de contratação, convite ou oportunidade esportiva.
+    </p>
+
+    <h2>2. Conta e responsabilidade</h2>
+    <ul>
+      <li>Você deve fornecer informações verdadeiras, completas e atualizadas.</li>
+      <li>A senha é pessoal e intransferível. Você responde pelas atividades feitas na sua conta.</li>
+      <li>É proibido criar contas para terceiros sem autorização ou se passar por outra pessoa.</li>
+      <li>Podemos suspender contas com indícios de fraude, abuso ou violação destes termos.</li>
+    </ul>
+
+    <h2>3. Conteúdo enviado</h2>
+    <p>
+      Ao enviar textos, fotos, escudos ou estatísticas, você declara ter direito sobre o material e
+      autoriza a exibição na plataforma, no portal público e nos cards gerados. Você continua titular
+      do conteúdo e pode solicitar a remoção pelo canal de contato.
+    </p>
+    <p>
+      Não é permitido publicar conteúdo ilegal, ofensivo, discriminatório, de terceiros sem
+      autorização ou que viole direitos de imagem, marca ou privacidade.
+    </p>
+
+    <h2>4. Verificação e ranking</h2>
+    <p>
+      Selos indicam o nível de revisão: autodeclarado, revisado pela liga, revisado pelo scout ou por
+      ambos. A verificação é uma curadoria editorial e pode ser revista ou removida se forem
+      identificados erros, duplicidades ou fraude. O ranking considera apenas estatísticas aprovadas
+      nas duas trilhas de revisão.
+    </p>
+
+    <h2>5. Menores de idade</h2>
+    <p>
+      Perfis de menores de 18 anos dependem de consentimento e acompanhamento de responsável legal.
+      Recursos específicos podem ficar desligados até a validação jurídica do fluxo.
+    </p>
+
+    <h2>6. Propriedade intelectual</h2>
+    <p>
+      A marca, o layout, os textos editoriais e os cards gerados pertencem à plataforma ou a seus
+      licenciantes. É vedado copiar ou explorar comercialmente esses elementos sem autorização.
+    </p>
+
+    <h2>7. Disponibilidade e limitação</h2>
+    <p>
+      A plataforma pode ficar indisponível por manutenção, falhas técnicas ou casos fortuitos. Não
+      garantimos disponibilidade ininterrupta nem exatidão absoluta de dados enviados por terceiros.
+      Na máxima extensão permitida pela lei, não respondemos por danos indiretos decorrentes do uso.
+    </p>
+
+    <h2>8. Encerramento</h2>
+    <p>
+      Você pode encerrar a conta pelo canal de contato. Podemos encerrar ou restringir o acesso em
+      caso de violação destes termos, preservando registros exigidos por lei.
+    </p>
+
+    <h2>9. Contato e foro</h2>
+    <p>
+      Dúvidas: <a href={`mailto:${dadosLegais.contato}`}>{dadosLegais.contato}</a>. Aplica-se a
+      legislação brasileira, com foro em {dadosLegais.foro}, ressalvadas regras de proteção ao
+      consumidor.
+    </p>
+  </div>
+</Base>
