@@ -212,6 +212,15 @@ export interface Ligas {
   id: number;
   nome: string;
   slug: string;
+  /**
+   * Ex.: Sorocaba · SP
+   */
+  cidade?: string | null;
+  escudo?: (number | null) | Midia;
+  /**
+   * Usada no fundo do escudo quando não há imagem.
+   */
+  cor?: string | null;
   tabelaUrl?: string | null;
   descricao?: string | null;
   /**
@@ -224,46 +233,6 @@ export interface Ligas {
   contatoPublico?: string | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "noticias".
- */
-export interface Noticia {
-  id: number;
-  titulo: string;
-  slug: string;
-  texto: string;
-  foto?: string | null;
-  /**
-   * Tem prioridade sobre a URL. Uma única foto serve todos os formatos.
-   */
-  fotoUpload?: (number | null) | Midia;
-  /**
-   * Arraste o ponto em cada formato. O mesmo arquivo é usado em todos.
-   */
-  foco?: {
-    desktop?: {
-      x?: number | null;
-      y?: number | null;
-    };
-    mobile?: {
-      x?: number | null;
-      y?: number | null;
-    };
-    card?: {
-      x?: number | null;
-      y?: number | null;
-    };
-  };
-  ligas?: ('copa-da-vila' | 'copa-sorvetes-brisa')[] | null;
-  /**
-   * Times citados na matéria. Alimenta a página da equipe.
-   */
-  equipes?: (number | Equipe)[] | null;
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -309,6 +278,49 @@ export interface Midia {
       filename?: string | null;
     };
   };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "noticias".
+ */
+export interface Noticia {
+  id: number;
+  titulo: string;
+  slug: string;
+  texto: string;
+  foto?: string | null;
+  /**
+   * Tem prioridade sobre a URL. Uma única foto serve todos os formatos.
+   */
+  fotoUpload?: (number | null) | Midia;
+  /**
+   * Arraste o ponto em cada formato. O mesmo arquivo é usado em todos.
+   */
+  foco?: {
+    desktop?: {
+      x?: number | null;
+      y?: number | null;
+    };
+    mobile?: {
+      x?: number | null;
+      y?: number | null;
+    };
+    card?: {
+      x?: number | null;
+      y?: number | null;
+    };
+  };
+  /**
+   * Ligas relacionadas à matéria. Alimenta a página da liga.
+   */
+  ligas?: (number | Ligas)[] | null;
+  /**
+   * Times citados na matéria. Alimenta a página da equipe.
+   */
+  equipes?: (number | Equipe)[] | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1276,6 +1288,9 @@ export interface NoticiasSelect<T extends boolean = true> {
 export interface LigasSelect<T extends boolean = true> {
   nome?: T;
   slug?: T;
+  cidade?: T;
+  escudo?: T;
+  cor?: T;
   tabelaUrl?: T;
   descricao?: T;
   ficticia?: T;

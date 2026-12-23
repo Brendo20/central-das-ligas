@@ -4,6 +4,9 @@ Este documento cobre o que precisa estar configurado para a primeira versão em
 produção. Ele parte do princípio de que o código já está no repositório e que a
 operação usa **PostgreSQL gerenciado, storage S3/R2, Resend e HTTPS**.
 
+> Para subir primeiro em uma VM de homologação (HTTP/IP, Docker Compose,
+> PostgreSQL local e mídia em volume), use [docs/homologacao.md](homologacao.md).
+
 ## Visão geral
 
 ```
@@ -29,8 +32,9 @@ o banco em tempo real.
 | Variável | Obrigatória em produção | Observação |
 | --- | --- | --- |
 | `PAYLOAD_SECRET` | sim | 32+ caracteres aleatórios. |
-| `PUBLIC_URL` | sim | `https://admin.seudominio.com.br`. |
-| `PORTAL_URL` | sim | `https://www.seudominio.com.br`. |
+| `AMBIENTE` | não | Vazio/`producao` = validação estrita. `homologacao` libera HTTP/IP e mídia local. |
+| `PUBLIC_URL` | sim | URL pública do CMS + portal do atleta. `https://admin.seudominio.com.br`. |
+| `PORTAL_URL` | sim | URL do portal editorial (Astro). Usada em CORS/CSRF e no sitemap. |
 | `DATABASE_URL` | sim | `postgres://usuario:senha@host:5432/banco`. |
 | `PAYLOAD_PUSH` | sim | **`false`**. Schema só por migração. |
 | `DATABASE_SSL` | recomendado | `true` em banco gerenciado. |
@@ -60,8 +64,9 @@ inseguro (`payload.config.ts` → `onInit`). A validação é testada em
 
 | Variável | Observação |
 | --- | --- |
-| `CMS_URL` | URL pública do CMS usada no build. |
-| `PORTAL_URL` | URL do portal do atleta (links “Entrar”). |
+| `CMS_URL` | URL do CMS usada no build (pode ser interna, ex.: `http://cms:3000`). |
+| `PUBLIC_CMS_URL` | URL pública do CMS que o navegador enxerga (imagens/links). Sem ela, usa `CMS_URL`. |
+| `PORTAL_URL` | URL do portal do atleta (links “Entrar”); o portal do atleta fica no CMS. |
 | `PUBLIC_SITE_URL` | URL pública do portal (canonical, sitemap, OG). |
 | `PUBLIC_EMPRESA` / `PUBLIC_CNPJ` / `PUBLIC_CONTATO` / `PUBLIC_ENCARREGADO` / `PUBLIC_FORO` | Dados das páginas legais. |
 | `PUBLIC_LEGAL_ATUALIZADO_EM` | Data exibida nas páginas legais. |
@@ -69,11 +74,14 @@ inseguro (`payload.config.ts` → `onInit`). A validação é testada em
 ## 2. Banco de dados
 
 1. Crie o PostgreSQL e guarde a string de conexão em secret.
-2. Gere a migração inicial em um banco vazio de staging:
+2. A migração inicial já está versionada em `cms/migrations/` (inclui todas as
+   coleções, `ligas` com cidade/escudo/cor, `sumulas` e `noticias.ligas` como
+   relacionamento). Para mudanças futuras de schema, gere uma nova migração em
+   um banco de staging:
 
    ```bash
    cd cms
-   DATABASE_URL=postgres://... PAYLOAD_PUSH=false npx payload migrate:create
+   DATABASE_URL=postgres://... PAYLOAD_PUSH=false DATABASE_SSL=false npx payload migrate:create nome_da_mudanca
    ```
 
 3. Commite `cms/migrations/*.ts`.
@@ -83,11 +91,14 @@ inseguro (`payload.config.ts` → `onInit`). A validação é testada em
    npm run migrar
    ```
 
-5. Seed inicial (flags + superadmin):
+5. Seed inicial (flags + superadmin já verificado para login):
 
    ```bash
    SEED_ADMIN_EMAIL=... SEED_ADMIN_SENHA=... SEED_ADMIN_NOME="..." npm run semear
    ```
+
+   O seed é idempotente: cria o que falta e marca como verificado o superadmin
+   do e-mail informado, sem alterar a senha de um usuário existente.
 
 6. **Backup**: habilite backup automático diário com retenção de 7–30 dias no
    provedor e teste o restore em um banco separado uma vez por mês.
@@ -152,7 +163,8 @@ npm run start
 
 ```bash
 npm ci
-CMS_URL=https://admin.seudominio.com.br \
+CMS_URL=http://cms:3000 \
+PUBLIC_CMS_URL=https://admin.seudominio.com.br \
 PORTAL_URL=https://admin.seudominio.com.br \
 PUBLIC_SITE_URL=https://www.seudominio.com.br \
 npm run build

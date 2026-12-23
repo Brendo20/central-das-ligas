@@ -218,6 +218,20 @@ Pendências: contato opcional por canal seguro, limite de convites por liga e no
   faltas e observações; impressão renderizada; vínculo duplicado na mesma liga bloqueado com 400.
 - Pendências: súmula pública no portal e assinatura digital.
 
+## Fase 12 — Ligas no CMS e homologação (implementada)
+
+- Ligas deixam de ser estáticas: `/ligas/`, `/ligas/<slug>/`, `/minha-liga/` e o cabeçalho usam
+  `GET /api/portal/ligas` e `GET /api/portal/ligas/:slug`.
+- Liga ganhou cidade, escudo e cor; página da liga reúne equipes, campeonatos/tabelas e notícias.
+- `noticias.ligas` virou relacionamento com `ligas`.
+- Migração PostgreSQL inicial gerada e aplicada; seed agora verifica o superadmin.
+- Empacotamento Docker: `cms/Dockerfile`, `Dockerfile` (portal), `docker-compose.homolog.yml`,
+  `.env.homolog.example`, `deploy/portal-entrypoint.sh` e `deploy/atualizar-homolog.sh`.
+- Portal desacoplado do CMS em build (constantes de domínio locais e `PUBLIC_CMS_URL`).
+- Guia em `docs/homologacao.md`.
+- Evidências: `docker compose up -d --build` concluiu; CMS saudável em PostgreSQL; login do admin
+  200; liga criada e portal rebuildado exibindo-a; páginas do portal e do CMS respondendo 200.
+
 ## Fora de escopo até nova aprovação
 
 - Pagamentos, transferências e contratos.

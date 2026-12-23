@@ -1,0 +1,14 @@
+node_modules
+.next
+*.db
+*.db-*
+*.db.*
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+midia/*
+!midia/.gitkeep
+AGENTS.md
+Dockerfile
+.dockerignore

@@ -1,3 +1,5 @@
+import { origemDoCmsPublica } from './cms-url.ts';
+
 const cms = import.meta.env.CMS_URL;
 
 export interface LinhaClassificacaoPublica {
@@ -56,10 +58,8 @@ export interface TabelaPublica {
   jogos: JogoPublico[];
 }
 
-const origemDoCms = (): string => (cms ? new URL(cms).origin : '');
-
 const urlAbsoluta = (caminho?: string | null): string | null =>
-  caminho ? (caminho.startsWith('http') ? caminho : `${origemDoCms()}${caminho}`) : null;
+  caminho ? (caminho.startsWith('http') ? caminho : `${origemDoCmsPublica()}${caminho}`) : null;
 
 const doPortal = async (): Promise<TabelaPublica[] | null> => {
   if (!cms) return null;

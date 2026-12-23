@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { ligas } from '../../ligas.js';
+import { ligas } from '../../ligas-publicadas.ts';
 
 const iniciais = (nome: string) =>
   nome.split(/\s+/).filter(Boolean).slice(0, 2).map(parte => parte[0]?.toUpperCase() ?? '').join('');
@@ -19,20 +19,26 @@ const iniciais = (nome: string) =>
 
   <p id="sem-ligas" role="status" hidden>Nenhuma liga encontrada.</p>
   <p class="nota-scout" id="contagem-ligas">{ligas.length} liga(s)</p>
+  {ligas.length === 0 && (
+    <p class="liga-vazia">Nenhuma liga publicada. Cadastre as ligas no painel (CMS_URL) para exibi-las aqui.</p>
+  )}
 
   <ul class="cards-colecao" id="lista-ligas">
     {ligas.map(liga => (
-      <li class="card-colecao" data-busca={`${liga.nome} ${liga.slug}`}>
+      <li class="card-colecao" data-busca={`${liga.nome} ${liga.slug} ${liga.cidade ?? ''} ${liga.descricao ?? ''}`}>
         <div class="card-colecao-topo">
-          <span class="card-colecao-logo" style="background:#281044;color:#fff">
+          <span class="card-colecao-logo" style={`background:${liga.cor};color:#fff`}>
             {liga.escudo
               ? <img src={liga.escudo} alt={`Escudo da ${liga.nome}`} loading="lazy" />
               : iniciais(liga.nome)}
           </span>
           <div>
-            <p class="edicao">{liga.ficticia ? 'Liga fictícia' : 'Campeonato · Fut7'}</p>
+            <p class="edicao">{liga.ficticia ? 'Liga fictícia' : 'Liga · Fut7'}</p>
             <h2>{liga.nome}</h2>
             <small>{liga.cidade ?? 'Fut7 amador'}</small>
+            {(liga.totalEquipes > 0 || liga.totalCompeticoes > 0) && (
+              <small class="fase">{liga.totalEquipes} equipe(s) · {liga.totalCompeticoes} campeonato(s)</small>
+            )}
           </div>
         </div>
         <div class="card-colecao-acoes">

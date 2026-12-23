@@ -1,7 +1,4 @@
-const origemDoCms = (): string => {
-  const cms = import.meta.env.CMS_URL;
-  return cms ? new URL(cms).origin : '';
-};
+import { origemDoCmsPublica } from './cms-url.ts';
 
 export interface FocoDaNoticia {
   desktop?: { x?: number | null; y?: number | null } | null;
@@ -15,7 +12,7 @@ export const fotoDaNoticia = (noticia: {
   fotoUpload?: { url?: string | null } | number | null;
 } | null | undefined): string | null => {
   const upload = noticia?.fotoUpload && typeof noticia.fotoUpload === 'object' ? noticia.fotoUpload.url : null;
-  if (upload) return upload.startsWith('http') ? upload : `${origemDoCms()}${upload}`;
+  if (upload) return upload.startsWith('http') ? upload : `${origemDoCmsPublica()}${upload}`;
   return noticia?.foto ?? null;
 };
 

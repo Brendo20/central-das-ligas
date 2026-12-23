@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { ligas } from '../ligas.js';
+import { ligas } from '../ligas-publicadas.ts';
 import { noticias } from '../noticias-publicadas.js';
 import { equipes } from '../equipes-publicadas.ts';
 import { tabelas } from '../tabelas-publicadas.ts';

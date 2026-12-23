@@ -3,6 +3,11 @@
 O schema de produção é PostgreSQL e **nunca** é alterado por `push` automático.
 As migrações ficam nesta pasta e são versionadas junto com o código.
 
+A migração inicial já está versionada (`20261223_114717.ts` + `.json` + `index.ts`)
+e cobre todas as coleções, incluindo `ligas` (cidade/escudo/cor), `sumulas` e o
+relacionamento `noticias.ligas`. O Docker Compose de homologação aplica
+`npm run migrar` no boot do container do CMS.
+
 ## Fluxo
 
 1. **Uma vez, com um banco de desenvolvimento Postgres** (ou o staging):

@@ -1,3 +1,5 @@
+import { origemDoCmsPublica } from './cms-url.ts';
+
 const cms = import.meta.env.CMS_URL;
 
 export { portalDoAtleta } from './portal-url.ts';
@@ -48,7 +50,7 @@ interface DestaquesPublicos {
   fonte: 'cms' | 'sem-cms' | 'indisponivel';
 }
 
-const origemDoCms = (): string => (cms ? new URL(cms).origin : '');
+const origemDoCms = origemDoCmsPublica;
 
 const comFotoAbsoluta = (atleta: AtletaPublico): AtletaPublico => ({
   ...atleta,

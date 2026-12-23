@@ -186,3 +186,18 @@ Para cada bloco entregue: comandos executados, resultado do build, captura de te
 - [x] Placar do campeonato continua manual; a tela avisa quando a soma de gols diverge.
 - [x] Versão A4 para impressão no layout da súmula.
 - [x] Atleta com um único vínculo ativo por liga/temporada; várias ligas permitidas.
+
+## Ligas no CMS e homologação (entregue)
+
+- [x] Aba Ligas, página da liga e Minha Liga vêm do CMS (`/api/portal/ligas`), sem select fixo de ligas.
+- [x] Liga tem cidade, escudo, cor e descrição editáveis no admin.
+- [x] Página da liga lista equipes ativas, campeonatos/tabelas e notícias (por liga ou por equipe).
+- [x] `noticias.ligas` é relacionamento com `ligas`.
+- [x] Favorita no cabeçalho e no Minha Liga usam os slugs do CMS.
+- [x] Sitemap inclui as ligas do CMS.
+- [x] Migração PostgreSQL inicial versionada (`cms/migrations`) aplicada e testada com seed.
+- [x] Seed cria/verifica o superadmin (`_verified`) sem alterar senha de usuário existente.
+- [x] Dockerfiles do CMS e do portal; compose com PostgreSQL, CMS e portal.
+- [x] Portal faz o build no start usando `CMS_URL` interno e `PUBLIC_CMS_URL` para o navegador.
+- [x] Compose validado na prática: health do CMS, login do admin, criação de liga e rebuild do portal.
+- [x] Guia de homologação (`docs/homologacao.md`), env de exemplo e script de atualização.

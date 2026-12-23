@@ -1,3 +1,5 @@
+import { origemDoCmsPublica } from './cms-url.ts';
+
 const cms = import.meta.env.CMS_URL;
 export { portalDoAtleta } from './portal-url.ts';
 
@@ -62,7 +64,7 @@ export interface EquipeDetalhe {
   noticias: NoticiaDaEquipe[];
 }
 
-const origem = (): string => (cms ? new URL(cms).origin : '');
+const origem = origemDoCmsPublica;
 
 const urlAbsoluta = (caminho?: string | null): string | null =>
   caminho ? (caminho.startsWith('http') ? caminho : `${origem()}${caminho}`) : null;

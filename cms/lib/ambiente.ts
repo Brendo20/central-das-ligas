@@ -16,6 +16,10 @@ export const normalizarUrl = (url: string): string => url.replace(/\/+$/, '');
 export const emProducao = (env: VariaveisDeAmbiente = process.env): boolean =>
   ler(env, 'NODE_ENV') === 'production';
 
+/** Homologação: roda em produção, mas aceita HTTP/IP e storage local. */
+export const emHomologacao = (env: VariaveisDeAmbiente = process.env): boolean =>
+  ler(env, 'AMBIENTE').toLowerCase() === 'homologacao';
+
 export const urlDoPainel = (env: VariaveisDeAmbiente = process.env): string =>
   normalizarUrl(ler(env, 'PUBLIC_URL', 'http://127.0.0.1:3000'));
 

@@ -6,6 +6,7 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.homolog.example
 
 cms/.next/
 cms/next-env.d.ts

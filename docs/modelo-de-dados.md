@@ -167,6 +167,19 @@ Regras:
 
 `nome`, `slug`, `modalidade`, `tipo` (`base`, `adulto`, `master`), `idadeMinima`, `idadeMaxima`, `ativo`.
 
+### `ligas`
+
+`nome`, `slug`, `cidade`, `escudo` (mídia), `cor` (hex para o fundo do escudo),
+`tabelaUrl`, `descricao`, `ficticia`, `contatoPublico`.
+
+As páginas públicas `/ligas/`, `/ligas/<slug>/` e `/minha-liga/` vêm de
+`GET /api/portal/ligas` e `GET /api/portal/ligas/:slug`. A página da liga reúne
+equipes ativas, campeonatos/tabelas e notícias ligadas à liga ou às suas equipes.
+
+Em `noticias`, o campo `ligas[]` é um **relacionamento** com `ligas` (substituiu
+o select fixo de demonstração); `equipes[]` continua sendo relacionamento com
+`equipes` e também alimenta a página da liga.
+
 ### `competicoes`
 
 Campeonato e temporada. Campos:

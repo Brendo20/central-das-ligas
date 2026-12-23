@@ -17,6 +17,8 @@ O portal público tem uma aba **Scout** (`/scout/`) com o ranking oficial. Ao ge
 
 A agenda continua no projeto em `/agenda/`, mas está fora dos menus. No lugar dela, **Tabelas** (`/tabelas/`) lista os campeonatos com paginação e link para a tabela oficial.
 
+A aba **Ligas**, a página de cada liga e o **Minha Liga** vêm do CMS (`GET /api/portal/ligas` e `GET /api/portal/ligas/:slug`): mostram equipes, campeonatos/tabelas e notícias da liga. No admin, a liga tem nome, slug, cidade, escudo, cor e descrição.
+
 Ligas e Equipes usam o mesmo card (escudo/iniciais, metadados e ações), com busca inteligente de 3 letras e paginação. A aba Scout tem busca de atletas com filtros de liga, posição, modalidade, categoria e verificação; a explicação dos selos aparece em um ícone **i** ao lado do selo. O menu do portal público tem **Entrar**, que leva ao portal do atleta.
 
 Notícias carregam em lotes de 6, sempre da mais recente para a mais antiga, na home, na liga e na equipe, com botão "Carregar mais" como fallback. O fundo das páginas é `#fff`.
@@ -30,6 +32,7 @@ No admin, a notícia aceita **foto por upload** (`fotoUpload`, prioridade) ou po
 ## Documentação do complemento
 
 - [Produção](docs/producao.md) — configuração, deploy, banco, storage, e-mail e checklist.
+- [Homologação na VM](docs/homologacao.md) — Docker Compose, Postgres, Portal, atualização, backup e troubleshooting.
 - [Arquitetura](docs/arquitetura.md) — camadas, módulos, e-mail, cards e flags.
 - [Modelo de dados](docs/modelo-de-dados.md) — entidades, campos e estados.
 - [Permissões](docs/permissoes.md) — papéis e matriz de acesso.
@@ -98,6 +101,22 @@ Regras:
 - O mesmo atleta não pode aparecer nas duas escalações.
 - **O placar do campeonato continua manual.** A súmula mostra a soma de gols e avisa se divergir do placar lançado, mas não o recalcula.
 - Um atleta pode ter vínculos em ligas diferentes, mas **apenas um time ativo por liga/temporada**.
+
+## Homologação na VM (Docker Compose)
+
+O projeto tem `Dockerfile` para o CMS, `Dockerfile` para o portal e `docker-compose.homolog.yml` com PostgreSQL, CMS e portal. Na VM:
+
+```bash
+git clone https://github.com/Brendo20/central-das-ligas.git
+cd central-das-ligas
+cp .env.homolog.example .env.homolog   # preencha IP/domínio, senhas e segredos
+docker compose -f docker-compose.homolog.yml --env-file .env.homolog up -d --build
+```
+
+- Portal público: `http://IP_DA_VM:8080`
+- CMS/Admin + portal do atleta: `http://IP_DA_VM:3000`
+
+O container do CMS roda `migrar` (migração PostgreSQL versionada em `cms/migrations`), `semear` (flags + superadmin verificado) e `next start`. O portal aguarda o CMS, faz o build do Astro e serve o `dist/`. Atualizações: `sh deploy/atualizar-homolog.sh`. Guia completo, backup, cron e troubleshooting em [docs/homologacao.md](docs/homologacao.md).
 
 ## Piloto editorial local
 

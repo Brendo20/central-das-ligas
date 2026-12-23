@@ -1,35 +1,136 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { ligas } from '../../ligas.js';
-import { noticias } from '../../noticias-publicadas.js';
+import { carregarLiga, ligas } from '../../ligas-publicadas.ts';
 import { estiloDaImagem, fotoDaNoticia } from '../../imagens-noticia.ts';
 
-export function getStaticPaths() {
-  return ligas.map(liga => ({ params: { slug: liga.slug }, props: { liga } }));
+export async function getStaticPaths() {
+  return ligas.map(liga => ({ params: { slug: liga.slug } }));
 }
 
-const { liga } = Astro.props;
-const relacionadas = noticias.filter(noticia => noticia.ligas?.includes(liga.slug));
+const { slug } = Astro.params;
+const liga = await carregarLiga(slug ?? '');
+
+if (!liga) {
+  return Astro.redirect('/ligas/');
+}
+
+const iniciais = (nome: string) =>
+  nome.split(/\s+/).filter(Boolean).slice(0, 2).map(parte => parte[0]?.toUpperCase() ?? '').join('');
+
+const rotuloDoFormato: Record<string, string> = {
+  'pontos-corridos': 'Pontos corridos',
+  'mata-mata': 'Mata-mata',
+  grupos: 'Grupos + mata-mata',
+};
+
+const descricao =
+  liga.descricao ??
+  `Equipes, campeonatos, tabelas e notícias da ${liga.nome}${liga.cidade ? ` (${liga.cidade})` : ''}.`;
 ---
-<Base titulo={liga.nome}>
+<Base titulo={liga.nome} descricao={descricao} imagem={liga.escudo}>
   <article class="liga-topo">
-    <p class="edicao">{liga.ficticia ? "Liga fictícia" : "Campeonato"}</p>
+    <p class="edicao">
+      {[liga.ficticia ? 'Liga fictícia' : 'Liga', liga.cidade].filter(Boolean).join(' · ')}
+    </p>
     <h1>{liga.nome}</h1>
+    {liga.descricao && <p class="intro">{liga.descricao}</p>}
     <div class="liga-acoes">
       <a class="liga-favorita" href="/minha-liga/">Gerenciar favorita</a>
     </div>
-    </article>
-  <section id="ultimas" aria-labelledby="noticias-liga">
+  </article>
+
+  <section class="liga-secao" aria-labelledby="equipes-liga">
+    <h2 id="equipes-liga">Equipes</h2>
+    {liga.equipes.length ? (
+      <ul class="cards-colecao">
+        {liga.equipes.map(equipe => (
+          <li class="card-colecao">
+            <div class="card-colecao-topo">
+              <span class="card-colecao-logo" style={`background:${equipe.cores?.primaria ?? '#281044'};color:#fff`}>
+                {equipe.escudo
+                  ? <img src={equipe.escudo} alt={`Escudo do ${equipe.nome}`} loading="lazy" />
+                  : iniciais(equipe.nome)}
+              </span>
+              <div>
+                <h3>{equipe.nome}</h3>
+                <small>
+                  {[equipe.categoria, equipe.modalidade?.toUpperCase(), equipe.cidade].filter(Boolean).join(' · ') || 'Fut7 amador'}
+                </small>
+              </div>
+            </div>
+            <div class="card-colecao-acoes">
+              <a class="botao" href={`/equipes/${equipe.slug}/`}>Ver equipe</a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="liga-vazia">Nenhuma equipe cadastrada nesta liga ainda.</p>
+    )}
+  </section>
+
+  <section class="liga-secao" aria-labelledby="campeonatos-liga">
+    <h2 id="campeonatos-liga">Campeonatos e tabelas</h2>
+    {liga.competicoes.length ? (
+      <ul class="cards-colecao">
+        {liga.competicoes.map(competicao => (
+          <li class="card-colecao">
+            <div class="card-colecao-topo">
+              <span class="card-colecao-logo" style={`background:${liga.cor};color:#fff`}>
+                {iniciais(competicao.nome)}
+              </span>
+              <div>
+                <p class="edicao">{competicao.temporada}</p>
+                <h3>{competicao.nome}</h3>
+                <small>
+                  {[
+                    competicao.formato ? rotuloDoFormato[competicao.formato] ?? competicao.formato : null,
+                    competicao.faseAtual,
+                  ].filter(Boolean).join(' · ') || 'Fut7 amador'}
+                </small>
+              </div>
+            </div>
+            <div class="card-colecao-acoes">
+              {competicao.tabelaFonte === 'sistema' ? (
+                <a class="botao" href={`/tabelas/${competicao.slug}/`}>Ver classificação</a>
+              ) : competicao.tabelaUrl ? (
+                <a class="botao" href={competicao.tabelaUrl} target="_blank" rel="noreferrer">
+                  Tabela oficial
+                </a>
+              ) : (
+                <span class="selo-scout">Tabela em breve</span>
+              )}
+              {competicao.tabelaFonte === 'sistema' && competicao.tabelaUrl ? (
+                <a class="botao secundario" href={competicao.tabelaUrl} target="_blank" rel="noreferrer">
+                  Tabela oficial
+                </a>
+              ) : competicao.tabelaFonte !== 'sistema' ? (
+                <a class="botao secundario" href={`/tabelas/${competicao.slug}/`}>Detalhes</a>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="liga-vazia">Nenhum campeonato cadastrado nesta liga ainda.</p>
+    )}
+  </section>
+
+  <section class="liga-secao" id="ultimas" aria-labelledby="noticias-liga">
     <h2 id="noticias-liga">Notícias da liga</h2>
-    {relacionadas.length ? (
+    {liga.noticias.length ? (
       <div data-lista-infinita data-lote="6">
-        {relacionadas.map(noticia => (
+        {liga.noticias.map(noticia => (
           <a class="noticia" data-item href={`/materias/${noticia.slug}/`}>
-            {fotoDaNoticia(noticia) && <img src={fotoDaNoticia(noticia)} alt="" loading="lazy" style={estiloDaImagem(noticia)} />}
+            {fotoDaNoticia(noticia) && (
+              <img src={fotoDaNoticia(noticia)} alt="" loading="lazy" style={estiloDaImagem(noticia)} />
+            )}
             <h3>{noticia.titulo}</h3>
           </a>
         ))}
       </div>
-    ) : <p class="liga-vazia">Ainda não há notícias publicadas sobre esta liga.</p>}
+    ) : (
+      <p class="liga-vazia">Ainda não há notícias publicadas sobre esta liga.</p>
+    )}
   </section>
 </Base>

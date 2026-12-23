@@ -22,6 +22,7 @@ Cada subtarefa abaixo é entregável de forma independente, com critério de ace
 - **A15 (feito)** — Lançamento editorial: Termos, Privacidade e Cookies com dados configuráveis; 404 própria; sitemap e robots gerados no build; Open Graph, Twitter Card, canonical, favicon e JSON-LD `NewsArticle`; rodapé institucional e link “Pular para o conteúdo”.
 - **A16 (feito)** — Gerenciamento de campeonatos: fonte por campeonato (sistema ou externa), gestão para admin de liga e superadmin, pontos corridos/grupos/mata-mata, jogos com placar e W.O., motor de classificação com critérios de desempate e páginas públicas com tabela calculada ou link oficial. Guia no README e no modelo de dados.
 - **A17 (feito)** — Súmula digital por jogo com arbitragem, tempos/acréscimos, escalação, gols, assistências, cartões, faltas, pedidos de tempo, técnico, capitão e observações; versão A4 para impressão; regra de um time ativo por liga/temporada.
+- **A18 (feito)** — Aba Ligas e Minha Liga migradas para o CMS (cidade, escudo, cor, página da liga com equipes/campeonatos/notícias, `noticias.ligas` como relacionamento). Preparação de homologação em VM: Docker Compose com PostgreSQL, CMS e portal, migração inicial, seed verificado, `PUBLIC_CMS_URL`, guia e script de atualização.
 - **A6** — Unificar os tokens visuais do Astro (`src/portal.css`) e do portal (`cms/app/(site)/estilos.css`) em um único arquivo compartilhado, para não divergirem.
 
 Aceite: nenhum controle nativo sem estilo; mesma altura, raio e espaçamento em todos os formulários; leitura confortável no celular.

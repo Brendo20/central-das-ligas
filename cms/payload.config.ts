@@ -13,9 +13,11 @@ import { gerarCard, type FormatoDeCard } from './lib/cards';
 import { detalheDaEquipe, listarEquipes } from './lib/equipe-publica';
 import { listarAtletasDaBusca } from './lib/portal-atletas';
 import { detalheDaCompeticao, listarCompeticoesPublicas } from './lib/competicao-publica';
+import { detalheDaLiga, listarLigasPublicas } from './lib/liga-publica';
 import {
   configuracaoDeMidia,
   configuracaoDoBanco,
+  emHomologacao,
   emProducao,
   origensPermitidas,
   problemasDoAmbienteDeProducao,
@@ -126,15 +128,20 @@ export default buildConfig({
     ],
   },
   onInit: async payload => {
-    const problemas = problemasDoAmbienteDeProducao();
+    const homologacao = emHomologacao();
+    const problemas = homologacao ? [] : problemasDoAmbienteDeProducao();
     if (problemas.length > 0) {
       // Falha cedo: uma instância de produção incompleta não deve atender.
       throw new Error(`Configuração de produção inválida:\n- ${problemas.join('\n- ')}`);
     }
 
+    if (homologacao) {
+      payload.logger.warn('AMBIENTE=homologacao: validação estrita de produção desativada (HTTP/IP e mídia local permitidos).');
+    }
+
     payload.logger.info(
       `Banco: ${banco.tipo} · mídia: ${midia ? `S3 (${midia.bucket})` : 'disco local'} · ambiente: ${
-        emProducao() ? 'produção' : 'desenvolvimento'
+        homologacao ? 'homologação' : emProducao() ? 'produção' : 'desenvolvimento'
       }`,
     );
   },
@@ -257,6 +264,24 @@ export default buildConfig({
           const mensagem = erro instanceof Error ? erro.message : 'Não foi possível gerar o card.';
           return Response.json({ erro: mensagem }, { status });
         }
+      },
+    },
+    {
+      path: '/portal/ligas',
+      method: 'get',
+      handler: async req => {
+        const ligas = await listarLigasPublicas(req.payload);
+        return Response.json({ ligas });
+      },
+    },
+    {
+      path: '/portal/ligas/:slug',
+      method: 'get',
+      handler: async req => {
+        const slug = String(req.routeParams?.slug ?? '');
+        const liga = await detalheDaLiga(req.payload, slug);
+        if (!liga) return Response.json({ erro: 'Liga não encontrada.' }, { status: 404 });
+        return Response.json({ liga });
       },
     },
     {

@@ -68,12 +68,10 @@ export const Noticias: CollectionConfig = {
     },
     {
       name: 'ligas',
-      type: 'select',
+      type: 'relationship',
+      relationTo: 'ligas',
       hasMany: true,
-      options: [
-        { label: 'Copa da Vila', value: 'copa-da-vila' },
-        { label: 'Copa Sorvetes Brisa', value: 'copa-sorvetes-brisa' },
-      ],
+      admin: { description: 'Ligas relacionadas à matéria. Alimenta a página da liga.' },
     },
     {
       name: 'equipes',

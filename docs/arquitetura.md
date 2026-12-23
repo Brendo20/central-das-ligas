@@ -89,6 +89,16 @@ O portal público (Astro) tem a aba `/scout/`, gerada no build a partir de `GET 
 - O portal `/tabelas/<slug>` mostra a tabela calculada e os jogos; na fonte externa, mantém o botão
   para a tabela oficial.
 
+### Ligas no portal
+
+- `cms/lib/liga-publica.ts` expõe `GET /api/portal/ligas` (resumo com contagens de equipes,
+  campeonatos e notícias) e `GET /api/portal/ligas/:slug` (equipes, competições e notícias).
+- O portal Astro consome esses endpoints no build; `/ligas/`, `/ligas/<slug>/`, `/minha-liga/` e o
+  atalho de favorita no cabeçalho usam os slugs do CMS.
+- `noticias.ligas` passou de select fixo para relacionamento com `ligas`.
+- O portal usa `CMS_URL` para as chamadas de build e `PUBLIC_CMS_URL` para as URLs de imagens no HTML
+  (permite hostname interno no Docker e endereço público no navegador).
+
 ### Súmula digital
 
 - `sumulas` é 1:1 com `jogos` (unicidade garantida no hook) e herda liga/competição do jogo.

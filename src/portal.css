@@ -436,7 +436,7 @@ article.liga-topo { max-width: none; font-size: 1rem; }
 }
 .card-colecao[hidden] { display: none; }
 .card-colecao-topo { display: flex; gap: .85rem; align-items: flex-start; }
-.card-colecao-topo h2 { margin: .15rem 0 .25rem; font-size: 1.15rem; letter-spacing: -.02em; }
+.card-colecao-topo h2, .card-colecao-topo h3 { margin: .15rem 0 .25rem; font-size: 1.15rem; letter-spacing: -.02em; }
 .card-colecao-topo small { display: block; color: #5f5170; font-size: .78rem; }
 .card-colecao-topo small.fase { color: var(--violeta); font-weight: 700; margin-top: .2rem; }
 .card-colecao-logo {
@@ -542,6 +542,8 @@ article.liga-topo { max-width: none; font-size: 1rem; }
 .tabela-rolavel .tabela-scout { min-width: 640px; }
 
 /* Classificação de campeonatos no portal */
+.liga-secao { margin-top: 2.2rem; }
+.liga-secao > h2 { margin-bottom: .8rem; }
 .grupo-classificacao { margin-top: 1.4rem; }
 .grupo-classificacao h3 { margin-bottom: .4rem; }
 .tabela-classificacao td, .tabela-classificacao th { text-align: center; white-space: nowrap; }

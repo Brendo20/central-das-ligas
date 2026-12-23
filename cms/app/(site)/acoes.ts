@@ -64,7 +64,7 @@ export const entrar = async (_anterior: EstadoDoFormulario, formData: FormData):
       httpOnly: true,
       sameSite: 'lax',
       path: '/',
-      secure: process.env.NODE_ENV === 'production',
+      secure: process.env.NODE_ENV === 'production' && process.env.AMBIENTE !== 'homologacao',
       maxAge: 60 * 60 * 2,
     });
   } catch (erro) {
