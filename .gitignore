@@ -16,3 +16,7 @@ cms/.env*
 !cms/.env.example
 cms/midia/*
 !cms/midia/.gitkeep
+
+# Uploads da homologação (bind mount ./midia)
+/midia/*
+!/midia/.gitkeep

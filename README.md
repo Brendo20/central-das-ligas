@@ -104,19 +104,20 @@ Regras:
 
 ## Homologação na VM (Docker Compose)
 
-O projeto tem `Dockerfile` para o CMS, `Dockerfile` para o portal e `docker-compose.homolog.yml` com PostgreSQL, CMS e portal. Na VM:
+O projeto tem `Dockerfile` para o CMS, `Dockerfile` para o portal e `docker-compose.homolog.yml` seguindo o padrão da VM compartilhada (`/srv/portais`): PostgreSQL compartilhado (`portais-postgres`) com banco/usuário exclusivos, rede `portais-net`, Caddy compartilhado (`portais-caddy`) e mídia persistida em `./midia`. Nenhuma porta é publicada no host.
 
 ```bash
-git clone https://github.com/Brendo20/central-das-ligas.git
-cd central-das-ligas
-cp .env.homolog.example .env.homolog   # preencha IP/domínio, senhas e segredos
+sudo mkdir -p /srv/portais/projetos/central-das-ligas
+git clone https://github.com/Brendo20/central-das-ligas.git /srv/portais/projetos/central-das-ligas
+cd /srv/portais/projetos/central-das-ligas
+cp .env.homolog.example .env.homolog   # preencha domínios, DATABASE_URL, senhas e segredos
 docker compose -f docker-compose.homolog.yml --env-file .env.homolog up -d --build
 ```
 
-- Portal público: `http://IP_DA_VM:8080`
-- CMS/Admin + portal do atleta: `http://IP_DA_VM:3000`
+- Portal público: `https://central-das-ligas-hml.estacaolab.com.br`
+- CMS/Admin + portal do atleta: `https://central-das-ligas-admin-hml.estacaolab.com.br`
 
-O container do CMS roda `migrar` (migração PostgreSQL versionada em `cms/migrations`), `semear` (flags + superadmin verificado) e `next start`. O portal aguarda o CMS, faz o build do Astro e serve o `dist/`. Atualizações: `sh deploy/atualizar-homolog.sh`. Guia completo, backup, cron e troubleshooting em [docs/homologacao.md](docs/homologacao.md).
+O container do CMS roda `migrar` (migração PostgreSQL versionada em `cms/migrations`), `semear` (flags + superadmin verificado) e `next start`. O portal aguarda o CMS, faz o build do Astro e serve o `dist/`. Atualizações: `sh deploy/atualizar-homolog.sh`. Guia completo (banco, Caddy, backup, cron e troubleshooting) em [docs/homologacao.md](docs/homologacao.md).
 
 ## Piloto editorial local
 

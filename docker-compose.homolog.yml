@@ -1,33 +1,21 @@
 name: central-das-ligas
 
-services:
-  db:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-central}
-      POSTGRES_USER: ${POSTGRES_USER:-central}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env.homolog}
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-central} -d ${POSTGRES_DB:-central}"]
-      interval: 5s
-      timeout: 5s
-      retries: 30
-    networks:
-      - interna
+# Homologação na VM compartilhada (Oracle ARM64 · /srv/portais):
+# - PostgreSQL compartilhado (`portais-postgres`), com banco/usuário exclusivos
+# - rede Docker compartilhada `portais-net`
+# - Caddy compartilhado (`portais-caddy`) na frente de portal e CMS
+# - nenhuma porta é publicada diretamente no host
+# Uso: docker compose -f docker-compose.homolog.yml --env-file .env.homolog up -d --build
 
+services:
   cms:
     build:
       context: ./cms
       args:
         PUBLIC_URL: ${CMS_PUBLIC_URL}
         PORTAL_URL: ${PORTAL_PUBLIC_URL}
+    container_name: central-das-ligas-cms-hml
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
       NODE_ENV: production
       AMBIENTE: ${AMBIENTE:-}
@@ -35,7 +23,7 @@ services:
       PAYLOAD_SECRET: ${PAYLOAD_SECRET:?defina PAYLOAD_SECRET no .env.homolog}
       PUBLIC_URL: ${CMS_PUBLIC_URL:?defina CMS_PUBLIC_URL no .env.homolog}
       PORTAL_URL: ${PORTAL_PUBLIC_URL:?defina PORTAL_PUBLIC_URL no .env.homolog}
-      DATABASE_URL: postgres://${POSTGRES_USER:-central}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-central}
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL no .env.homolog}
       DATABASE_SSL: "false"
       PAYLOAD_PUSH: "false"
       FILA_SECRET: ${FILA_SECRET:?defina FILA_SECRET no .env.homolog}
@@ -56,9 +44,10 @@ services:
       SEED_ADMIN_NOME: ${SEED_ADMIN_NOME:-Administrador}
       RETENCAO_ERROS_DIAS: ${RETENCAO_ERROS_DIAS:-30}
     volumes:
-      - midia:/app/midia
-    ports:
-      - "${CMS_PORT:-3000}:3000"
+      # Uploads persistidos no host em ./midia (não usar filesystem efêmero).
+      - ./midia:/app/midia
+    expose:
+      - "3000"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/saude').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 10s
@@ -66,19 +55,20 @@ services:
       retries: 30
       start_period: 60s
     networks:
-      - interna
+      - portais-net
 
   portal:
     build:
       context: .
       dockerfile: Dockerfile
+    container_name: central-das-ligas-portal-hml
     restart: unless-stopped
     depends_on:
       cms:
         condition: service_healthy
     environment:
-      # Dentro da rede Docker o portal fala com o CMS pelo nome do serviço.
-      CMS_URL: http://cms:3000
+      # Dentro da rede Docker o portal fala com o CMS pelo nome do container.
+      CMS_URL: http://central-das-ligas-cms-hml:3000
       # O navegador do visitante usa o endereço público do CMS (imagens/links).
       PUBLIC_CMS_URL: ${CMS_PUBLIC_URL}
       # Portal do atleta (Entrar/Painel) fica no CMS.
@@ -90,15 +80,11 @@ services:
       PUBLIC_ENCARREGADO: ${PUBLIC_ENCARREGADO:-privacidade@centraldasligas.com.br}
       PUBLIC_FORO: ${PUBLIC_FORO:-comarca da sede da empresa}
       PUBLIC_LEGAL_ATUALIZADO_EM: ${PUBLIC_LEGAL_ATUALIZADO_EM:-23 de dezembro de 2026}
-    ports:
-      - "${PORTAL_PORT:-8080}:4321"
+    expose:
+      - "4321"
     networks:
-      - interna
-
-volumes:
-  pgdata:
-  midia:
+      - portais-net
 
 networks:
-  interna:
-    driver: bridge
+  portais-net:
+    external: true
