@@ -11,7 +11,7 @@ As matérias fictícias ficam em `src/noticias.js`. As fotos de referência são
 
 O recorte e seus critérios estão em [docs/especificacao.md](docs/especificacao.md).
 
-**Para publicar em produção, siga [docs/producao.md](docs/producao.md)** — variáveis, PostgreSQL, migrações, storage, e-mail, cron, deploy, backup e checklist de go-live.
+**Para publicar em produção, siga [docs/producao.md](docs/producao.md)** — variáveis, PostgreSQL, migrações, storage, e-mail, cron, deploy, backup e checklist de go-live. Para produção na mesma VM com Docker Compose e Cloudflare R2, use [docs/producao-vm.md](docs/producao-vm.md).
 
 O portal público tem uma aba **Scout** (`/scout/`) com o ranking oficial. Ao gerar a versão estática com `CMS_URL`, a página consome `GET /api/ranking`; sem `CMS_URL`, mostra o aviso de ranking indisponível.
 
@@ -32,6 +32,7 @@ No admin, a notícia aceita **foto por upload** (`fotoUpload`, prioridade) ou po
 ## Documentação do complemento
 
 - [Produção](docs/producao.md) — configuração, deploy, banco, storage, e-mail e checklist.
+- [Produção na VM](docs/producao-vm.md) — Docker Compose de produção, R2, DNS, Caddy, atualização e backup.
 - [Homologação na VM](docs/homologacao.md) — Docker Compose, Postgres, Portal, atualização, backup e troubleshooting.
 - [Arquitetura](docs/arquitetura.md) — camadas, módulos, e-mail, cards e flags.
 - [Modelo de dados](docs/modelo-de-dados.md) — entidades, campos e estados.

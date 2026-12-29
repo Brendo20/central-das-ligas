@@ -1,0 +1,88 @@
+name: central-das-ligas-prod
+
+# Produção na VM compartilhada (Oracle ARM64 · /srv/portais):
+# - PostgreSQL compartilhado (`portais-postgres`), com banco/usuário exclusivos
+# - rede Docker compartilhada `portais-net`
+# - Caddy compartilhado (`portais-caddy`) na frente de portal e CMS
+# - nenhuma porta é publicada diretamente no host
+# - mídia no Cloudflare R2 (S3) — obrigatório pela validação de produção
+# Uso: docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+
+services:
+  cms:
+    build:
+      context: ./cms
+      args:
+        PUBLIC_URL: ${CMS_PUBLIC_URL}
+        PORTAL_URL: ${PORTAL_PUBLIC_URL}
+    container_name: central-das-ligas-cms-prod
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      AMBIENTE: ${AMBIENTE:-producao}
+      VERSAO: ${VERSAO:-producao}
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?defina PAYLOAD_SECRET no .env.prod}
+      PUBLIC_URL: ${CMS_PUBLIC_URL:?defina CMS_PUBLIC_URL no .env.prod}
+      PORTAL_URL: ${PORTAL_PUBLIC_URL:?defina PORTAL_PUBLIC_URL no .env.prod}
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL no .env.prod}
+      DATABASE_SSL: "false"
+      PAYLOAD_PUSH: "false"
+      FILA_SECRET: ${FILA_SECRET:?defina FILA_SECRET no .env.prod}
+      CRON_SECRET: ${CRON_SECRET:-}
+      EMAIL_FROM: ${EMAIL_FROM:?defina EMAIL_FROM no .env.prod}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      S3_BUCKET: ${S3_BUCKET:?defina S3_BUCKET no .env.prod}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?defina S3_ACCESS_KEY_ID no .env.prod}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?defina S3_SECRET_ACCESS_KEY no .env.prod}
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:?defina S3_PUBLIC_URL no .env.prod}
+      S3_PREFIX: ${S3_PREFIX:-midia}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_SENHA: ${SEED_ADMIN_SENHA:-}
+      SEED_ADMIN_NOME: ${SEED_ADMIN_NOME:-Administrador}
+      RETENCAO_ERROS_DIAS: ${RETENCAO_ERROS_DIAS:-30}
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/saude').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    networks:
+      - portais-net
+
+  portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: central-das-ligas-portal-prod
+    restart: unless-stopped
+    depends_on:
+      cms:
+        condition: service_healthy
+    environment:
+      # Dentro da rede Docker o portal fala com o CMS pelo nome do container.
+      CMS_URL: http://central-das-ligas-cms-prod:3000
+      # O navegador do visitante usa o endereço público do CMS (imagens/links).
+      PUBLIC_CMS_URL: ${CMS_PUBLIC_URL}
+      # Portal do atleta (Entrar/Painel) fica no CMS.
+      PORTAL_URL: ${CMS_PUBLIC_URL}
+      PUBLIC_SITE_URL: ${PORTAL_PUBLIC_URL}
+      PUBLIC_EMPRESA: ${PUBLIC_EMPRESA:-Central das Ligas}
+      PUBLIC_CNPJ: ${PUBLIC_CNPJ:-a informar}
+      PUBLIC_CONTATO: ${PUBLIC_CONTATO:-contato@centraldasligas.com.br}
+      PUBLIC_ENCARREGADO: ${PUBLIC_ENCARREGADO:-privacidade@centraldasligas.com.br}
+      PUBLIC_FORO: ${PUBLIC_FORO:-comarca da sede da empresa}
+      PUBLIC_LEGAL_ATUALIZADO_EM: ${PUBLIC_LEGAL_ATUALIZADO_EM:-28 de dezembro de 2026}
+    expose:
+      - "4321"
+    networks:
+      - portais-net
+
+networks:
+  portais-net:
+    external: true
