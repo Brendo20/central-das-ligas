@@ -7,6 +7,7 @@ dist/
 .env.*
 !.env.example
 !.env.homolog.example
+!.env.prod.example
 
 cms/.next/
 cms/next-env.d.ts
@@ -16,3 +17,7 @@ cms/.env*
 !cms/.env.example
 cms/midia/*
 !cms/midia/.gitkeep
+
+# Uploads da homologação (bind mount ./midia)
+/midia/*
+!/midia/.gitkeep

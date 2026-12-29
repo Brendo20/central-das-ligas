@@ -11,7 +11,7 @@ As matérias fictícias ficam em `src/noticias.js`. As fotos de referência são
 
 O recorte e seus critérios estão em [docs/especificacao.md](docs/especificacao.md).
 
-**Para publicar em produção, siga [docs/producao.md](docs/producao.md)** — variáveis, PostgreSQL, migrações, storage, e-mail, cron, deploy, backup e checklist de go-live.
+**Para publicar em produção, siga [docs/producao.md](docs/producao.md)** — variáveis, PostgreSQL, migrações, storage, e-mail, cron, deploy, backup e checklist de go-live. Para produção na mesma VM com Docker Compose e Cloudflare R2, use [docs/producao-vm.md](docs/producao-vm.md).
 
 O portal público tem uma aba **Scout** (`/scout/`) com o ranking oficial. Ao gerar a versão estática com `CMS_URL`, a página consome `GET /api/ranking`; sem `CMS_URL`, mostra o aviso de ranking indisponível.
 
@@ -32,6 +32,7 @@ No admin, a notícia aceita **foto por upload** (`fotoUpload`, prioridade) ou po
 ## Documentação do complemento
 
 - [Produção](docs/producao.md) — configuração, deploy, banco, storage, e-mail e checklist.
+- [Produção na VM](docs/producao-vm.md) — Docker Compose de produção, R2, DNS, Caddy, atualização e backup.
 - [Homologação na VM](docs/homologacao.md) — Docker Compose, Postgres, Portal, atualização, backup e troubleshooting.
 - [Arquitetura](docs/arquitetura.md) — camadas, módulos, e-mail, cards e flags.
 - [Modelo de dados](docs/modelo-de-dados.md) — entidades, campos e estados.
@@ -104,19 +105,20 @@ Regras:
 
 ## Homologação na VM (Docker Compose)
 
-O projeto tem `Dockerfile` para o CMS, `Dockerfile` para o portal e `docker-compose.homolog.yml` com PostgreSQL, CMS e portal. Na VM:
+O projeto tem `Dockerfile` para o CMS, `Dockerfile` para o portal e `docker-compose.homolog.yml` seguindo o padrão da VM compartilhada (`/srv/portais`): PostgreSQL compartilhado (`portais-postgres`) com banco/usuário exclusivos, rede `portais-net`, Caddy compartilhado (`portais-caddy`) e mídia persistida em `./midia`. Nenhuma porta é publicada no host.
 
 ```bash
-git clone https://github.com/Brendo20/central-das-ligas.git
-cd central-das-ligas
-cp .env.homolog.example .env.homolog   # preencha IP/domínio, senhas e segredos
+sudo mkdir -p /srv/portais/projetos/central-das-ligas
+git clone https://github.com/Brendo20/central-das-ligas.git /srv/portais/projetos/central-das-ligas
+cd /srv/portais/projetos/central-das-ligas
+cp .env.homolog.example .env.homolog   # preencha domínios, DATABASE_URL, senhas e segredos
 docker compose -f docker-compose.homolog.yml --env-file .env.homolog up -d --build
 ```
 
-- Portal público: `http://IP_DA_VM:8080`
-- CMS/Admin + portal do atleta: `http://IP_DA_VM:3000`
+- Portal público: `https://central-das-ligas-hml.estacaolab.com.br`
+- CMS/Admin + portal do atleta: `https://central-das-ligas-admin-hml.estacaolab.com.br`
 
-O container do CMS roda `migrar` (migração PostgreSQL versionada em `cms/migrations`), `semear` (flags + superadmin verificado) e `next start`. O portal aguarda o CMS, faz o build do Astro e serve o `dist/`. Atualizações: `sh deploy/atualizar-homolog.sh`. Guia completo, backup, cron e troubleshooting em [docs/homologacao.md](docs/homologacao.md).
+O container do CMS roda `migrar` (migração PostgreSQL versionada em `cms/migrations`), `semear` (flags + superadmin verificado) e `next start`. O portal aguarda o CMS, faz o build do Astro e serve o `dist/`. Atualizações: `sh deploy/atualizar-homolog.sh`. Guia completo (banco, Caddy, backup, cron e troubleshooting) em [docs/homologacao.md](docs/homologacao.md).
 
 ## Piloto editorial local
 

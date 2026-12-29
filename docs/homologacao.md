@@ -1,44 +1,62 @@
-# Homologação na VM (Docker Compose)
+# Homologação na VM compartilhada (Docker Compose)
 
-Guia para subir o Central das Ligas em uma VM Linux de homologação, com
-PostgreSQL, CMS/portal do atleta e portal público, tudo em containers.
+Guia para subir o Central das Ligas na VM de homologação da Estação Lab
+(`portal-hml-02`, ARM64, `163.176.51.25`), reutilizando a infraestrutura
+existente: PostgreSQL compartilhado, rede `portais-net` e Caddy compartilhado.
 
 ```
 navegador
-  ├── portal público (Astro)        http://IP_DA_VM:8080   → container portal
-  └── CMS + portal do atleta        http://IP_DA_VM:3000   → container cms
-                                                              └── PostgreSQL (db, rede interna)
+  ├── https://central-das-ligas-hml.estacaolab.com.br        → portais-caddy → central-das-ligas-portal-hml:4321
+  └── https://central-das-ligas-admin-hml.estacaolab.com.br  → portais-caddy → central-das-ligas-cms-hml:3000
+                                                                                  └── portais-postgres:5432 (banco dedicado)
 ```
 
+O compose **não publica portas no host** e **não cria Postgres próprio**.
 O container `cms` roda as migrações, o seed idempotente e sobe o Next em modo
 produção. O container `portal` espera o CMS responder, gera o build estático do
-Astro e serve em `:4321` (mapeado para a porta do host).
+Astro e serve em `:4321` dentro da rede `portais-net`.
 
 ## 1. Pré-requisitos na VM
 
-- VM Linux (Ubuntu 22.04/24.04 recomendado), 2 vCPU e 4 GB de RAM no mínimo.
-- Docker Engine + plugin `docker compose` (v2).
-- Git.
-- Portas liberadas no firewall/security group: `22` (SSH), `8080` (portal) e
-  `3000` (CMS). Não exponha o PostgreSQL.
+- `portais-postgres` de pé e a rede `portais-net` existente.
+- `portais-caddy` de pé, com o Caddyfile em `/srv/portais/infra/proxy/Caddyfile`.
+- Dois registros DNS `A` apontando para `163.176.51.25`:
+  - `central-das-ligas-hml.estacaolab.com.br` (portal público)
+  - `central-das-ligas-admin-hml.estacaolab.com.br` (CMS/admin + portal do atleta)
 
-Instalação do Docker no Ubuntu (resumo):
+  O domínio `estacaolab.com.br` usa o DNS da Vercel e hoje um curinga
+  `*.estacaolab.com.br` resolve para a Vercel. Sem os registros explícitos
+  apontando para a VM, o Caddy não recebe o tráfego.
+- Projeto em `/srv/portais/projetos/central-das-ligas`.
+- A VM tem 1 OCPU / ~6 GB RAM / sem swap. O build do Next + Astro é lento em
+  ARM64; acompanhe `free -h` e `df -h /` antes de subir. Se faltar memória,
+  crie swap (ex.: 2 GB) antes do primeiro build.
+
+## 2. Banco e usuário exclusivos no PostgreSQL compartilhado
+
+Nunca reaproveite usuário/banco de outro portal. Como superusuário do
+`portais-postgres` (na VM, `POSTGRES_USER=portais_admin`):
 
 ```bash
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER
-# saia e entre de novo na sessão SSH
-docker compose version
+docker exec portais-postgres psql -U portais_admin -d postgres <<'SQL'
+CREATE ROLE portal_central_ligas_hml_user LOGIN PASSWORD 'SENHA_ALFANUMERICA_FORTE';
+CREATE DATABASE portal_central_ligas_hml OWNER portal_central_ligas_hml_user;
+SQL
 ```
 
-## 2. Primeiro deploy
+Use senha só com letras e números (ela entra na `DATABASE_URL`).
+
+## 3. Primeiro deploy
 
 ```bash
-git clone https://github.com/Brendo20/central-das-ligas.git
-cd central-das-ligas
+sudo mkdir -p /srv/portais/projetos/central-das-ligas
+sudo chown ubuntu:ubuntu /srv/portais/projetos/central-das-ligas
+git clone https://github.com/Brendo20/central-das-ligas.git /srv/portais/projetos/central-das-ligas
+cd /srv/portais/projetos/central-das-ligas
 
 cp .env.homolog.example .env.homolog
 chmod 600 .env.homolog
+mkdir -p midia
 
 # gere os segredos e copie o valor para o .env.homolog
 openssl rand -hex 32   # PAYLOAD_SECRET
@@ -48,9 +66,9 @@ openssl rand -hex 32   # CRON_SECRET
 
 Edite `.env.homolog` e ajuste pelo menos:
 
-- `CMS_PUBLIC_URL=http://IP_DA_VM:3000`
-- `PORTAL_PUBLIC_URL=http://IP_DA_VM:8080`
-- `POSTGRES_PASSWORD` (só letras/números; vai na URL de conexão)
+- `CMS_PUBLIC_URL=https://central-das-ligas-admin-hml.estacaolab.com.br`
+- `PORTAL_PUBLIC_URL=https://central-das-ligas-hml.estacaolab.com.br`
+- `DATABASE_URL=postgres://portal_central_ligas_hml_user:SENHA@portais-postgres:5432/portal_central_ligas_hml`
 - `PAYLOAD_SECRET`, `FILA_SECRET`, `CRON_SECRET`
 - `SEED_ADMIN_EMAIL`, `SEED_ADMIN_SENHA` (senha forte; será o primeiro superadmin)
 
@@ -71,31 +89,68 @@ O `cms` roda `npm run migrar` (aplica `cms/migrations/*`), `npm run semear`
 (flags + superadmin) e inicia o Next. O `portal` aguarda `GET /api/saude`
 responder 200, faz `npm run build` e serve o `dist/`.
 
+## 4. Caddy (proxy compartilhado)
+
+Faça backup e acrescente **somente** os dois blocos novos ao Caddyfile
+existente (preserve os hosts atuais; não substitua o arquivo inteiro):
+
+```bash
+cp /srv/portais/infra/proxy/Caddyfile /srv/portais/infra/proxy/Caddyfile.bak-$(date +%Y%m%d-%H%M%S)
+```
+
+```caddyfile
+central-das-ligas-hml.estacaolab.com.br {
+    encode zstd gzip
+    header X-Robots-Tag "noindex, nofollow, noarchive"
+    reverse_proxy central-das-ligas-portal-hml:4321
+}
+
+central-das-ligas-admin-hml.estacaolab.com.br {
+    encode zstd gzip
+    header X-Robots-Tag "noindex, nofollow, noarchive"
+    reverse_proxy central-das-ligas-cms-hml:3000
+}
+```
+
+Valide e recarregue sem recriar o container:
+
+```bash
+docker exec portais-caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+docker exec portais-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+Teste de dentro da rede antes do DNS (opcional):
+
+```bash
+docker run --rm --network portais-net curlimages/curl -sS -o /dev/null -w '%{http_code}\n' http://central-das-ligas-cms-hml:3000/api/saude
+docker run --rm --network portais-net curlimages/curl -sS -o /dev/null -w '%{http_code}\n' http://central-das-ligas-portal-hml:4321/
+```
+
 Acesse:
 
-- Portal público: `http://IP_DA_VM:8080`
-- CMS/Admin: `http://IP_DA_VM:3000/admin`
-- Portal do atleta: `http://IP_DA_VM:3000/painel`
-- Saúde: `http://IP_DA_VM:3000/api/saude`
+- Portal público: `https://central-das-ligas-hml.estacaolab.com.br`
+- CMS/Admin: `https://central-das-ligas-admin-hml.estacaolab.com.br/admin`
+- Portal do atleta: `https://central-das-ligas-admin-hml.estacaolab.com.br/painel`
+- Saúde: `https://central-das-ligas-admin-hml.estacaolab.com.br/api/saude`
 
-Entre com o superadmin do seed e **troque a senha** em seguida.
+Entre com o superadmin do seed, **troque a senha** e depois remova
+`SEED_ADMIN_*` do `.env.homolog` (recriando o `cms`).
 
-## 3. O que já vem configurado
+## 5. O que já vem configurado
 
 - `AMBIENTE=homologacao` no `.env.homolog` relaxa a validação estrita de
-  produção: aceita HTTP/IP, banco interno sem SSL e mídia no volume Docker.
-- Uploads ficam no volume `midia` (`/app/midia` no container). Para usar S3/R2,
-  preencha as variáveis `S3_*` e recrie o `cms`.
+  produção: aceita HTTP interno e mídia local, mantendo HTTPS público via Caddy.
+- Uploads ficam no bind mount `./midia` do host (`/app/midia` no container).
+  Para usar S3/R2, preencha as variáveis `S3_*` e recrie o `cms`.
 - E-mail fica desligado por padrão (flag `notificacoes-email` desligada). Sem
   `RESEND_API_KEY`, os e-mails ficam na caixa de saída do admin.
-- O portal público usa `CMS_URL=http://cms:3000` internamente para o build e
-  `PUBLIC_CMS_URL` para as URLs de imagens no HTML — por isso as imagens
-  funcionam sem expor o hostname interno.
+- O portal público usa `CMS_URL=http://central-das-ligas-cms-hml:3000`
+  internamente para o build e `PUBLIC_CMS_URL` para as URLs de imagens no HTML.
 - O portal é estático: **notícia/equipe/tabela nova só aparece após novo build
   do portal**. Em homologação, reinicie o container `portal` ou rode o script de
   atualização.
 
-## 4. Atualizações
+## 6. Atualizações
 
 ```bash
 sh deploy/atualizar-homolog.sh
@@ -106,9 +161,9 @@ aplica novas migrações no boot; o `portal` rebuilda com os dados atuais.
 
 Se uma migração nova for necessária no futuro (gerada com
 `npx payload migrate:create`), commite os arquivos em `cms/migrations/` antes do
-deploy.
+deploy. Faça backup antes de qualquer migração.
 
-## 5. Operação
+## 7. Operação
 
 ```bash
 # estado
@@ -117,17 +172,17 @@ docker compose -f docker-compose.homolog.yml --env-file .env.homolog ps
 # logs
 docker compose -f docker-compose.homolog.yml --env-file .env.homolog logs -f cms portal
 
-# backup do banco
-docker compose -f docker-compose.homolog.yml --env-file .env.homolog \
-  exec -T db pg_dump -U central -d central --format=custom > backup-$(date +%F).dump
+# backup do banco (PostgreSQL compartilhado)
+mkdir -p /srv/portais/backups
+docker exec -T portais-postgres pg_dump -U portal_central_ligas_hml_user -d portal_central_ligas_hml --format=custom \
+  > /srv/portais/backups/central-das-ligas-hml-$(date +%F).dump
 
 # restaurar (em um banco limpo)
-docker compose -f docker-compose.homolog.yml --env-file .env.homolog \
-  exec -T db pg_restore -U central -d central --clean --if-exists < backup-2026-12-23.dump
+docker exec -i portais-postgres pg_restore -U portal_central_ligas_hml_user -d portal_central_ligas_hml --clean --if-exists \
+  < /srv/portais/backups/central-das-ligas-hml-2026-12-23.dump
 
 # backup da mídia local (se não usar S3)
-docker run --rm -v central-das-ligas_midia:/midia -v "$PWD":/backup alpine \
-  tar czf /backup/midia-$(date +%F).tgz -C /midia .
+tar czf /srv/portais/backups/central-das-ligas-midia-$(date +%F).tgz -C /srv/portais/projetos/central-das-ligas midia
 ```
 
 ### Cron da fila de e-mail
@@ -136,7 +191,7 @@ Enquanto a fila real não é necessária, nada a fazer. Para processar a fila vi
 cron do host (a cada 5 minutos):
 
 ```cron
-*/5 * * * * cd /caminho/central-das-ligas && docker compose -f docker-compose.homolog.yml --env-file .env.homolog exec -T cms npm run fila >> /var/log/central-fila.log 2>&1
+*/5 * * * * cd /srv/portais/projetos/central-das-ligas && docker compose -f docker-compose.homolog.yml --env-file .env.homolog exec -T cms npm run fila >> /var/log/central-fila.log 2>&1
 ```
 
 Para envio real: configure `RESEND_API_KEY`/`EMAIL_FROM`, ligue a flag
@@ -150,38 +205,40 @@ docker compose -f docker-compose.homolog.yml --env-file .env.homolog restart por
 
 O portal refaz o build com os dados atuais do CMS.
 
-## 6. Quando virar produção de verdade
+## 8. Quando virar produção de verdade
 
 Checklist para sair de `AMBIENTE=homologacao`:
 
-- [ ] Domínio com HTTPS (Caddy/Nginx na frente de `cms` e `portal`, ou load balancer).
+- [ ] Domínio de produção com HTTPS no Caddy (blocos próprios, sem `noindex`).
 - [ ] `AMBIENTE=` vazio (ou `producao`) para reativar a validação estrita.
-- [ ] `PUBLIC_URL`/`CMS_PUBLIC_URL` com `https://`.
-- [ ] Postgres gerenciado ou volume com backup automático e retenção testada.
-- [ ] Bucket S3/R2 (`S3_*`) e `S3_PUBLIC_URL`; remover dependência do volume local.
+- [ ] `PUBLIC_URL`/`CMS_PUBLIC_URL`/`PORTAL_PUBLIC_URL` com `https://`.
+- [ ] Postgres com backup automático e retenção testada (restore testado).
+- [ ] Bucket S3/R2 (`S3_*`) e `S3_PUBLIC_URL`; remover dependência de `./midia`.
 - [ ] Domínio verificado no Resend, `RESEND_API_KEY`/`EMAIL_FROM`, flag de e-mail ligada.
 - [ ] `SEED_ADMIN_*` removido do `.env` depois do primeiro boot.
-- [ ] Portas 3000/8080 fechadas para o público; acesso só pelo proxy (80/443).
+- [ ] Nenhuma porta interna publicada; acesso só pelo proxy (80/443).
 - [ ] Dados legais preenchidos (`PUBLIC_EMPRESA`, `PUBLIC_CNPJ`, `PUBLIC_ENCARREGADO`, `PUBLIC_FORO`).
 - [ ] Monitoramento do `/api/saude` e alerta de falha.
 - [ ] Política de backup do banco, do bucket e do `.env`.
 
-## 7. Problemas comuns
+## 9. Problemas comuns
 
 | Sintoma | Causa provável | Ação |
 | --- | --- | --- |
-| `portal` reinicia em loop | `CMS_URL` não respondeu a tempo | Veja `logs cms`; confirme `depends_on` e `/api/saude`. |
-| Login do atleta não persiste | Cookie `secure` em HTTP | Confirme `AMBIENTE=homologacao` no `cms`. |
-| Imagens quebradas no portal | `PUBLIC_CMS_URL` errado/ausente | Ajuste para o endereço público do CMS e reinicie o `portal`. |
-| Erro de CORS/CSRF no login | `PUBLIC_URL`/`PORTAL_URL` diferentes do endereço acessado | Use os mesmos esquemas/host/porta no navegador e no `.env.homolog`. |
-| `P1001`/conexão com banco | `POSTGRES_PASSWORD` com caracteres especiais ou banco ainda subindo | Use senha alfanumérica; aguarde `db` healthy. |
-| Migração pendente | Nova migração não aplicada | `docker compose ... exec cms npm run migrar` e confira `migrar:status`. |
-| `docker compose down -v` apagou dados | Volume `pgdata` foi removido | Restaure o backup; evite `-v` fora de testes. |
+| Domínio cai na Vercel | registro DNS explícito ausente (curinga do domínio aponta para a Vercel) | crie os registros `A` dos dois hosts apontando para `163.176.51.25` |
+| `portal` reinicia em loop | `CMS_URL` não respondeu a tempo / build sem memória | veja `logs cms`; confirme `depends_on` e `/api/saude`; verifique `free -h` e swap |
+| Login do atleta não persiste | cookie `secure` em HTTP | use os domínios HTTPS do Caddy; confirme `AMBIENTE=homologacao` no `cms` |
+| Imagens quebradas no portal | `PUBLIC_CMS_URL` errado/ausente | ajuste para o domínio público do CMS e reinicie o `portal` |
+| Erro de CORS/CSRF no login | `CMS_PUBLIC_URL`/`PORTAL_PUBLIC_URL` diferentes do endereço acessado | use os mesmos esquemas/host nas URLs e no Caddyfile |
+| `P1001`/conexão com banco | `DATABASE_URL` errada, senha com caracteres especiais ou `portais-postgres` fora da `portais-net` | use senha alfanumérica; confirme `docker network inspect portais-net` |
+| Migração pendente | nova migração não aplicada | `docker compose ... exec cms npm run migrar` e confira `migrar:status` |
+| `docker compose down -v` apagou dados | volume removido | em HML os dados estão no banco compartilhado e em `./midia`; restaure o backup |
+| Porta 80/443 ocupada | tentativa de subir Caddy próprio | remova o proxy do projeto; use o `portais-caddy` |
 
-## 8. O que ainda falta para homologar de verdade
+## 10. O que ainda falta para homologar de verdade
 
-- Apontar o DNS/HTTPS (recomendado mesmo em homologação).
-- Decidir se a homologação vai usar S3/R2 desde já ou o volume local.
+- Criar os registros DNS dos dois hosts na Vercel e aguardar propagação.
+- Decidir se a homologação vai usar S3/R2 desde já ou o volume local `./midia`.
 - Limpar dados de demonstração e cadastrar a liga/equipe/campeonato reais.
 - Se quiser testar autocadastro, configurar Resend e ligar a flag
   `autocadastro-atleta`.

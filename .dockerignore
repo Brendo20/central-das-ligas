@@ -7,6 +7,7 @@ cms
 .env
 .env.*
 !.env.example
+midia
 Dockerfile
 .dockerignore
 docker-compose*.yml

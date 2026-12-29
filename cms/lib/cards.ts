@@ -109,13 +109,30 @@ const rotuloDaFonte = (selo: string): string =>
       ? 'Revisado pela equipe de scout'
       : 'Revisado pela liga responsável';
 
+const midiaRemota = (): boolean =>
+  Boolean(process.env.S3_BUCKET && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY);
+
+const lerFotoOriginal = async (foto: { url?: string | null; filename?: string | null }): Promise<Buffer | null> => {
+  if (midiaRemota()) {
+    if (!foto.url) return null;
+    const endereco = /^https?:\/\//i.test(foto.url)
+      ? foto.url
+      : new URL(foto.url, portalDoAtleta()).toString();
+    const resposta = await fetch(endereco, { signal: AbortSignal.timeout(10_000) });
+    if (!resposta.ok) return null;
+    return Buffer.from(await resposta.arrayBuffer());
+  }
+
+  if (!foto.filename) return null;
+  return fs.readFile(path.join(process.cwd(), 'midia', foto.filename));
+};
+
 const fotoEmBase64 = async (atleta: PerfilParaExibicao): Promise<string | null> => {
   if (!atleta.foto || typeof atleta.foto !== 'object') return null;
-  const arquivo = atleta.foto.filename;
-  if (!arquivo) return null;
 
   try {
-    const original = await fs.readFile(path.join(process.cwd(), 'midia', arquivo));
+    const original = await lerFotoOriginal(atleta.foto);
+    if (!original) return null;
     const recortada = await sharp(original)
       .resize(640, 640, { fit: 'cover', position: 'centre' })
       .png()
