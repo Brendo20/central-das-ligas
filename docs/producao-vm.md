@@ -22,8 +22,9 @@ fila, `EMAIL_FROM` e storage S3/R2 (`S3_BUCKET` + credenciais).
 
 - Acesso SSH à VM e projeto em `/srv/portais/projetos/central-das-ligas`.
 - `portais-postgres`, `portais-net` e `portais-caddy` existentes.
-- Domínio `centraldasligas.com.br` registrado na GoDaddy, com os registros A
-  apontando para o IP da VM de produção (`147.15.118.215`, veja seção 2).
+- Domínio `centraldasligas.com.br` registrado no Registro.br, com DNS na
+  Cloudflare (recomendado) ou no próprio Registro.br, e registros A apontando
+  para o IP da VM de produção (`147.15.118.215`, veja seção 2).
 - Bucket Cloudflare R2 `central-das-ligas-prod` com acesso público e token
   dedicado (Object Read & Write apenas nesse bucket).
 - Domínio verificado no Resend para envio de e-mail (recomendado para cadastro
@@ -32,10 +33,26 @@ fila, `EMAIL_FROM` e storage S3/R2 (`S3_BUCKET` + credenciais).
   `portal_central_ligas_prod_user`.
 - 2 GB de swap já criados na VM (ver `docs/homologacao.md`).
 
-## 2. DNS do domínio (GoDaddy)
+## 2. DNS do domínio (Registro.br → Cloudflare)
 
-O domínio `centraldasligas.com.br` fica registrado e com DNS na GoDaddy. Crie
-os registros **A** apontando para o IP da VM de produção (`147.15.118.215`):
+O domínio `centraldasligas.com.br` é registrado no Registro.br. Por padrão ele
+usa os servidores DNS do Registro.br (`a.auto.dns.br` / `b.auto.dns.br`).
+
+### Recomendado: hospedar o DNS na Cloudflare (grátis)
+
+Além de gerenciar todos os registros em um só lugar, a zona na Cloudflare
+libera domínio customizado no R2 (`midia.centraldasligas.com.br`), e os
+registros de e-mail do Resend ficam mais simples. O registro continua no
+Registro.br; só os nameservers mudam:
+
+1. Cloudflare → **Add a domain** → `centraldasligas.com.br` → plano **Free**.
+2. A Cloudflare informa dois nameservers (ex.: `ana.ns.cloudflare.com`).
+3. Registro.br → domínio → **DNS** → **Alterar servidores DNS** → substitua
+   pelos dois da Cloudflare → salvar/confirmar.
+4. Aguarde até a Cloudflare mostrar o domínio como **Active** (pode levar de
+   minutos a algumas horas).
+5. Na Cloudflare (zona `centraldasligas.com.br`), crie os registros **A**
+   (deixe **DNS only**, nuvem cinza, para o Caddy emitir o certificado):
 
 | Nome | Tipo | Valor |
 | --- | --- | --- |
@@ -43,8 +60,31 @@ os registros **A** apontando para o IP da VM de produção (`147.15.118.215`):
 | `www` | A | `147.15.118.215` |
 | `admin` | A | `147.15.118.215` |
 
-Aguarde a propagação antes de recarregar o Caddy, para o Let's Encrypt validar
-o domínio:
+6. Bucket R2 → **Settings** → **Custom domains** → **Connect Domain** →
+   `midia.centraldasligas.com.br` e use
+   `S3_PUBLIC_URL=https://midia.centraldasligas.com.br`.
+
+### Alternativa: manter o DNS no Registro.br
+
+1. No painel do domínio → **DNS** → **Configurar endereçamento** →
+   **Modo avançado** → confirmar (o Registro.br pode levar até ~2–3 h para
+   liberar a zona DNS após a troca; a zona começa vazia).
+2. Em **Configurar zona DNS**, criar as entradas **A**:
+
+| Tipo | Nome | Valor |
+| --- | --- | --- |
+| A | (em branco, domínio raiz) | `147.15.118.215` |
+| A | `www` | `147.15.118.215` |
+| A | `admin` | `147.15.118.215` |
+
+3. Sem zona na Cloudflare não há domínio customizado no R2: habilite o
+   **R2.dev subdomain** do bucket (Settings → Public access → Allow Access) e
+   use `S3_PUBLIC_URL=https://pub-xxxxxxxx.r2.dev`. Se um dia migrar o DNS para
+   a Cloudflare, conecte `midia.centraldasligas.com.br`, troque o
+   `S3_PUBLIC_URL` e reinicie o `portal` (a URL das imagens é gerada
+   dinamicamente; não há migração de banco).
+
+### Validação (ambos os casos)
 
 ```bash
 dig +short centraldasligas.com.br
@@ -52,22 +92,11 @@ dig +short admin.centraldasligas.com.br
 # esperado: 147.15.118.215 nos dois
 ```
 
-### Mídia (R2) sem domínio customizado
+### E-mail (Resend)
 
-Domínio customizado no R2 exige a zona DNS na Cloudflare. Com o DNS na GoDaddy,
-use o subdomínio `r2.dev` do bucket como `S3_PUBLIC_URL`:
-
-1. Bucket `central-das-ligas-prod` → **Settings** → **Public access** →
-   **R2.dev subdomain** → **Allow**.
-2. Copie `https://pub-xxxxxxxx.r2.dev` e use em `S3_PUBLIC_URL`.
-3. Se no futuro o DNS for para a Cloudflare, conecte
-   `midia.centraldasligas.com.br` ao bucket, troque `S3_PUBLIC_URL` e reinicie o
-   `portal` (a URL das imagens é gerada dinamicamente; não há migração de banco).
-
-### E-mail (Resend) na GoDaddy
-
-Ao verificar o domínio no Resend, ele informa os registros TXT/CNAME/MX
-(SPF/DKIM/DMARC). Crie-os na GoDaddy exatamente com os nomes e valores exibidos.
+Ao verificar o domínio no Resend, ele informa registros TXT/CNAME/MX
+(SPF/DKIM/DMARC). Crie-os onde estiver o DNS (Cloudflare ou zona do
+Registro.br), exatamente com os nomes e valores exibidos.
 
 ## 3. Banco e usuário exclusivos (PostgreSQL compartilhado)
 
@@ -213,11 +242,11 @@ bucket. Testar restore do dump em um banco separado periodicamente.
 
 ## 9. Checklist de go-live
 
-- [ ] DNS na GoDaddy com A de `@`, `www` e `admin` para `147.15.118.215`.
+- [ ] DNS com A de `@`, `www` e `admin` para `147.15.118.215` (Cloudflare ou Registro.br).
 - [ ] `https://centraldasligas.com.br` e `https://admin.centraldasligas.com.br` com certificado válido.
 - [ ] `/api/saude` com `banco: postgres` e `midia: s3`.
 - [ ] Senha do superadmin trocada e `SEED_ADMIN_*` removido.
-- [ ] Upload no R2 funcionando (imagem pública na URL `r2.dev` do bucket).
+- [ ] Upload no R2 funcionando (imagem pública em `midia.centraldasligas.com.br` ou na URL `r2.dev` do bucket).
 - [ ] Domínio verificado no Resend, flag `notificacoes-email` ligada e cron rodando.
 - [ ] `PUBLIC_EMPRESA`, `PUBLIC_CNPJ`, `PUBLIC_CONTATO`, `PUBLIC_ENCARREGADO`, `PUBLIC_FORO` preenchidos.
 - [ ] Flags de menores (`perfil-de-menores`, `cards-de-menores`) revisadas antes de ligar.
