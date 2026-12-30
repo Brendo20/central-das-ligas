@@ -15,6 +15,7 @@ export default defineConfig({
     allowedHosts: [
       '.estacaolab.com.br',
       'central-das-ligas-portal-hml',
+      'central-das-ligas-portal-prod',
       ...(hostPublico ? [hostPublico] : []),
     ],
   },
