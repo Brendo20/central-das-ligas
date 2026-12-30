@@ -39,6 +39,6 @@ const dadosEstruturados = {
     {!import.meta.env.CMS_URL && <p class="edicao">Matéria fictícia</p>}
     <h1>{noticia.titulo}</h1>
     {imagem && <img src={imagem} alt="" style={estiloDaImagem(noticia)} />}
-    <p>{noticia.texto}</p>
+    {(noticia.texto ?? '').split(/\n\s*\n/).filter(paragrafo => paragrafo.trim()).map(paragrafo => <p>{paragrafo}</p>)}
   </article>
 </Base>

@@ -17,7 +17,15 @@ export const Noticias: CollectionConfig = {
   fields: [
     { name: 'titulo', type: 'text', required: true },
     { name: 'slug', type: 'text', required: true, unique: true, validate: validarSlug },
-    { name: 'texto', type: 'textarea', required: true },
+    {
+      name: 'texto',
+      type: 'textarea',
+      required: true,
+      admin: {
+        rows: 18,
+        description: 'Texto da matéria. Use uma linha em branco entre parágrafos.',
+      },
+    },
     { name: 'foto', type: 'text', label: 'URL da foto de capa' },
     {
       name: 'fotoUpload',

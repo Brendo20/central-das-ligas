@@ -97,6 +97,10 @@ export default buildConfig({
               secretAccessKey: midia.secretAccessKey,
             },
             ...(midia.endpoint ? { endpoint: midia.endpoint, forcePathStyle: midia.forcePathStyle } : {}),
+            // R2/S3 compatíveis rejeitam o checksum CRC32 automático das versões
+            // novas do @aws-sdk/client-s3 ("x-amz-checksum-* not implemented").
+            requestChecksumCalculation: 'WHEN_REQUIRED',
+            responseChecksumValidation: 'WHEN_REQUIRED',
           },
         }),
       ]

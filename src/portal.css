@@ -38,6 +38,7 @@ img { display: block; object-fit: cover; }
 .manchete:hover h2, .noticia:hover h3 { text-decoration: underline; }
 article { max-width: 760px; margin-inline: auto; font-size: 1.2rem; }
 article a { color: var(--violeta); }
+article p { white-space: pre-line; }
 article img { width: 100%; aspect-ratio: 16 / 9; background: var(--roxo); object-position: 50% 30%; }
 footer { padding-block: 20px; border-top: 1px solid var(--linha); }
 .rodape-institucional { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: .82rem; color: var(--cinza); }
