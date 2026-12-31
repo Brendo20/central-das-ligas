@@ -42,7 +42,7 @@ const dadosEstruturados = noticia
   dadosEstruturados={dadosEstruturados}
 >
   {noticia ? (
-    <article>
+    <article class="materia">
       {!lerEnv('CMS_URL') && <p class="edicao">Matéria fictícia</p>}
       <h1>{noticia.titulo}</h1>
       {noticia.createdAt && (
@@ -54,7 +54,7 @@ const dadosEstruturados = noticia
       {(noticia.texto ?? '').split(/\n\s*\n/).filter(paragrafo => paragrafo.trim()).map(paragrafo => <p>{paragrafo}</p>)}
     </article>
   ) : (
-    <article>
+    <article class="materia">
       <h1>Notícia não encontrada</h1>
       <p>Esta matéria não existe ou ainda não foi publicada.</p>
       <p><a href="/">Voltar para a home</a></p>

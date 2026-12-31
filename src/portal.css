@@ -38,6 +38,9 @@ img { display: block; object-fit: cover; }
 .manchete:hover h2, .noticia:hover h3 { text-decoration: underline; }
 article { max-width: 760px; margin-inline: auto; font-size: 1.125rem; line-height: 1.7; }
 article h1 { font-size: clamp(1.75rem, 3.6vw, 2.6rem); line-height: 1.12; letter-spacing: -.025em; text-wrap: balance; max-width: 24ch; margin-bottom: 12px; }
+/* Compensa o bearing lateral da fonte para a borda esquerda do título ficar
+   opticamente alinhada à imagem e ao texto. */
+.materia h1 { margin-left: -.045em; }
 .materia-data { margin: 0 0 18px; color: var(--cinza); font-size: .82rem; }
 article a { color: var(--violeta); }
 article p { white-space: pre-line; }
