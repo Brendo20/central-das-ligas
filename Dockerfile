@@ -8,10 +8,12 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-RUN chmod +x deploy/portal-entrypoint.sh
+RUN chmod +x deploy/portal-entrypoint.sh && npm run build
 
 EXPOSE 4321
 
-# O build do portal acontece no start, depois que o CMS responde.
-# Assim a imagem não depende de um CMS acessível durante o `docker build`.
+# Portal em SSR (adapter Node standalone): renderiza as páginas consultando o
+# CMS a cada requisição. As variáveis de ambiente são lidas em runtime.
+ENV HOST=0.0.0.0
+ENV PORT=4321
 ENTRYPOINT ["sh", "deploy/portal-entrypoint.sh"]

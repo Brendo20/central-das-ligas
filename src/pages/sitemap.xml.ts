@@ -1,8 +1,8 @@
 import type { APIRoute } from 'astro';
-import { ligas } from '../ligas-publicadas.ts';
-import { noticias } from '../noticias-publicadas.js';
-import { equipes } from '../equipes-publicadas.ts';
-import { tabelas } from '../tabelas-publicadas.ts';
+import { carregarLigas } from '../ligas-publicadas.ts';
+import { carregarNoticias } from '../noticias-publicadas.js';
+import { listarEquipesPublicas } from '../equipes-publicadas.ts';
+import { listarTabelasPublicas } from '../tabelas-publicadas.ts';
 import { site } from '../site.ts';
 
 interface Entrada {
@@ -15,7 +15,14 @@ interface Entrada {
 const escapar = (valor: string): string =>
   valor.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-export const GET: APIRoute = () => {
+export const GET: APIRoute = async () => {
+  const [ligas, noticias, equipes, tabelas] = await Promise.all([
+    carregarLigas(),
+    carregarNoticias(),
+    listarEquipesPublicas(),
+    listarTabelasPublicas(),
+  ]);
+
   const entradas: Entrada[] = [
     { url: '/', changefreq: 'daily', priority: 1 },
     { url: '/ligas/', changefreq: 'weekly', priority: 0.9 },
@@ -69,7 +76,7 @@ ${entradas
   return new Response(corpo, {
     headers: {
       'Content-Type': 'application/xml; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600',
+      'Cache-Control': 'public, max-age=60',
     },
   });
 };

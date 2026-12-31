@@ -5,7 +5,7 @@ import '@fontsource/inter/700.css';
 import '@fontsource/inter/800.css';
 import '@fontsource/inter/900.css';
 import '@fontsource/inter/900-italic.css';
-import { ligas } from '../ligas-publicadas.ts';
+import { carregarLigas } from '../ligas-publicadas.ts';
 import { portalDoAtleta } from '../portal-url.ts';
 import { descricaoPadrao, imagemPadrao, nomeDoSite, site, urlAbsoluta } from '../site.ts';
 
@@ -28,6 +28,7 @@ const {
 } = Astro.props;
 
 const portal = portalDoAtleta;
+const ligas = await carregarLigas();
 const tituloCompleto = `${titulo} | ${nomeDoSite}`;
 const canonical = new URL(Astro.url.pathname, site).toString();
 const imagemSocial = urlAbsoluta(imagem ?? imagemPadrao);

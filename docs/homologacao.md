@@ -13,8 +13,9 @@ navegador
 
 O compose **não publica portas no host** e **não cria Postgres próprio**.
 O container `cms` roda as migrações, o seed idempotente e sobe o Next em modo
-produção. O container `portal` espera o CMS responder, gera o build estático do
-Astro e serve em `:4321` dentro da rede `portais-net`.
+produção. O container `portal` sobe em **SSR** (Astro + `@astrojs/node`
+standalone) em `:4321` dentro da rede `portais-net`: cada requisição consulta o
+CMS, então conteúdo publicado aparece imediatamente, sem rebuild nem restart.
 
 ## 1. Pré-requisitos na VM
 
@@ -145,10 +146,9 @@ Entre com o superadmin do seed, **troque a senha** e depois remova
 - E-mail fica desligado por padrão (flag `notificacoes-email` desligada). Sem
   `RESEND_API_KEY`, os e-mails ficam na caixa de saída do admin.
 - O portal público usa `CMS_URL=http://central-das-ligas-cms-hml:3000`
-  internamente para o build e `PUBLIC_CMS_URL` para as URLs de imagens no HTML.
-- O portal é estático: **notícia/equipe/tabela nova só aparece após novo build
-  do portal**. Em homologação, reinicie o container `portal` ou rode o script de
-  atualização.
+  internamente nas chamadas SSR e `PUBLIC_CMS_URL` para as URLs de imagens no HTML.
+- O portal é **dinâmico (SSR)**: notícia/equipe/tabela publicada no admin aparece
+  no site na próxima requisição, sem rebuild nem restart do container.
 
 ## 6. Atualizações
 
@@ -157,7 +157,8 @@ sh deploy/atualizar-homolog.sh
 ```
 
 O script faz `git pull --ff-only` e `docker compose up -d --build`. O `cms`
-aplica novas migrações no boot; o `portal` rebuilda com os dados atuais.
+aplica novas migrações no boot; o `portal` tem a imagem SSR reconstruída (o
+build do Astro acontece no build da imagem, sem depender do CMS).
 
 Se uma migração nova for necessária no futuro (gerada com
 `npx payload migrate:create`), commite os arquivos em `cms/migrations/` antes do
@@ -174,7 +175,7 @@ docker compose -f docker-compose.homolog.yml --env-file .env.homolog logs -f cms
 
 # backup do banco (PostgreSQL compartilhado)
 mkdir -p /srv/portais/backups
-docker exec -T portais-postgres pg_dump -U portal_central_ligas_hml_user -d portal_central_ligas_hml --format=custom \
+docker exec portais-postgres pg_dump -U portal_central_ligas_hml_user -d portal_central_ligas_hml --format=custom \
   > /srv/portais/backups/central-das-ligas-hml-$(date +%F).dump
 
 # restaurar (em um banco limpo)
@@ -197,13 +198,11 @@ cron do host (a cada 5 minutos):
 Para envio real: configure `RESEND_API_KEY`/`EMAIL_FROM`, ligue a flag
 `notificacoes-email` no admin e reinicie o `cms`.
 
-### Reiniciar após publicar conteúdo
+### Publicar conteúdo
 
-```bash
-docker compose -f docker-compose.homolog.yml --env-file .env.homolog restart portal
-```
-
-O portal refaz o build com os dados atuais do CMS.
+Não precisa reiniciar nem rebuildar nada: o portal é SSR e consulta o CMS a
+cada requisição. Ao publicar/editar uma notícia, liga, equipe ou tabela no
+admin, ela já aparece no site na próxima atualização da página.
 
 ## 8. Quando virar produção de verdade
 

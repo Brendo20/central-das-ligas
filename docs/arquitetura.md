@@ -6,14 +6,14 @@ Este documento descreve a arquitetura alvo do portal e do painel, considerando o
 
 | Camada | Tecnologia | Responsabilidade |
 | --- | --- | --- |
-| Portal público | Astro 5 (saída estática) | Home, notícias, ligas, agenda, perfis públicos e páginas de atleta. |
+| Portal público | Astro 5 (SSR, adapter Node standalone) | Home, notícias, ligas, agenda, perfis públicos e páginas de atleta. |
 | Painel e API | Payload 3 + Next 16 | Autenticação, coleções, permissões, endpoints internos e jobs de fila. |
 | Banco | SQLite no piloto, PostgreSQL na implantação | Persistência única para painel e portal. |
 | Mídia | Payload upload (`midia`) | Fotos de atleta, súmulas e evidências. |
 | E-mail | `Resend` atrás de uma interface própria | Entrega transacional com retentativa e histórico. |
 | Cards | Satori + Sharp | Renderização de PNG no servidor, sem navegador. |
 
-O portal continua estático: ele consome o conteúdo publicado no build (`CMS_URL`). Fluxos com escrita (autocadastro, vínculo, estatística, convites) acontecem no painel/API e nunca no site estático.
+O portal público roda em SSR e consulta o CMS a cada requisição (`CMS_URL` interno + `PUBLIC_CMS_URL` público): conteúdo publicado no painel aparece imediatamente, sem rebuild. Fluxos com escrita (autocadastro, vínculo, estatística, convites) acontecem no painel/API e nunca no portal público.
 
 ## Módulos
 

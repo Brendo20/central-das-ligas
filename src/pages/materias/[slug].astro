@@ -1,44 +1,58 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { noticias } from '../../noticias-publicadas.js';
+import { carregarNoticia } from '../../noticias-publicadas.js';
 import { estiloDaImagem, fotoDaNoticia } from '../../imagens-noticia.ts';
 import { site } from '../../site.ts';
+import { lerEnv } from '../../ambiente.ts';
 
-export function getStaticPaths() {
-  return noticias.map(noticia => ({ params: { slug: noticia.slug }, props: { noticia } }));
+const { slug } = Astro.params;
+const noticia = await carregarNoticia(slug ?? '');
+
+if (!noticia) {
+  Astro.response.status = 404;
 }
 
-const { noticia } = Astro.props;
-const descricao = (noticia.texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+const descricao = (noticia?.texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
 const imagem = fotoDaNoticia(noticia);
 
-const dadosEstruturados = {
-  '@context': 'https://schema.org',
-  '@type': 'NewsArticle',
-  headline: noticia.titulo,
-  description: descricao,
-  image: imagem ? [imagem] : undefined,
-  datePublished: noticia.createdAt ?? undefined,
-  dateModified: noticia.updatedAt ?? noticia.createdAt ?? undefined,
-  mainEntityOfPage: `${site}/materias/${noticia.slug}/`,
-  publisher: {
-    '@type': 'Organization',
-    name: 'Central das Ligas',
-    url: site,
-  },
-};
+const dadosEstruturados = noticia
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'NewsArticle',
+      headline: noticia.titulo,
+      description: descricao,
+      image: imagem ? [imagem] : undefined,
+      datePublished: noticia.createdAt ?? undefined,
+      dateModified: noticia.updatedAt ?? noticia.createdAt ?? undefined,
+      mainEntityOfPage: `${site}/materias/${noticia.slug}/`,
+      publisher: {
+        '@type': 'Organization',
+        name: 'Central das Ligas',
+        url: site,
+      },
+    }
+  : null;
 ---
 <Base
-  titulo={noticia.titulo}
-  descricao={descricao}
+  titulo={noticia ? noticia.titulo : 'Notícia não encontrada'}
+  descricao={noticia ? descricao : undefined}
   imagem={imagem}
-  tipo="article"
+  tipo={noticia ? 'article' : 'website'}
+  noindex={!noticia}
   dadosEstruturados={dadosEstruturados}
 >
-  <article>
-    {!import.meta.env.CMS_URL && <p class="edicao">Matéria fictícia</p>}
-    <h1>{noticia.titulo}</h1>
-    {imagem && <img src={imagem} alt="" style={estiloDaImagem(noticia)} />}
-    {(noticia.texto ?? '').split(/\n\s*\n/).filter(paragrafo => paragrafo.trim()).map(paragrafo => <p>{paragrafo}</p>)}
-  </article>
+  {noticia ? (
+    <article>
+      {!lerEnv('CMS_URL') && <p class="edicao">Matéria fictícia</p>}
+      <h1>{noticia.titulo}</h1>
+      {imagem && <img src={imagem} alt="" style={estiloDaImagem(noticia)} />}
+      {(noticia.texto ?? '').split(/\n\s*\n/).filter(paragrafo => paragrafo.trim()).map(paragrafo => <p>{paragrafo}</p>)}
+    </article>
+  ) : (
+    <article>
+      <h1>Notícia não encontrada</h1>
+      <p>Esta matéria não existe ou ainda não foi publicada.</p>
+      <p><a href="/">Voltar para a home</a></p>
+    </article>
+  )}
 </Base>

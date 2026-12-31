@@ -1,11 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { carregarEquipe, equipes, portalDoAtleta } from '../../equipes-publicadas.ts';
+import { carregarEquipe, portalDoAtleta } from '../../equipes-publicadas.ts';
 import { estiloDaImagem } from '../../imagens-noticia.ts';
-
-export async function getStaticPaths() {
-  return equipes.map(equipe => ({ params: { slug: equipe.slug } }));
-}
 
 const { slug } = Astro.params;
 const equipe = slug ? await carregarEquipe(slug) : null;

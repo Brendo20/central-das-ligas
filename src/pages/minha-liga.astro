@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
-import { ligas } from '../ligas-publicadas.ts';
+import { carregarLigas } from '../ligas-publicadas.ts';
+const ligas = await carregarLigas();
 ---
 <Base titulo="Minha Liga">
   <h1>Minha Liga</h1>

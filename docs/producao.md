@@ -12,8 +12,8 @@ operação usa **PostgreSQL gerenciado, storage S3/R2, Resend e HTTPS**.
 ```
 navegador
    │
-   ├── portal público (Astro, estático) ── CDN / hospedagem estática
-   │        └── lê a API no build (CMS_URL)
+   ├── portal público (Astro, SSR com adapter Node) ── container Node na VM
+   │        └── lê a API a cada requisição (CMS_URL)
    │
    └── CMS + portal do atleta (Next/Payload, Node) ── https://admin.seudominio
             ├── PostgreSQL gerenciado
@@ -21,9 +21,9 @@ navegador
             └── Resend (e-mail) + cron da fila
 ```
 
-O portal Astro é gerado no build. **Publicou notícia? Rode o build do portal**
-(ou agende um deploy após a publicação). O portal do atleta é dinâmico e já lê
-o banco em tempo real.
+O portal Astro roda em **SSR** (adapter Node) e consulta o CMS a cada
+requisição: **publicou notícia, ela já aparece no site**, sem rebuild. O portal
+do atleta também é dinâmico e lê o banco em tempo real.
 
 ## 1. Variáveis de ambiente
 
@@ -159,23 +159,30 @@ npm run start
 - Cabeçalhos de segurança já são aplicados por `next.config.mjs`
   (`nosniff`, `SAMEORIGIN`, HSTS, `Referrer-Policy`, `Permissions-Policy`).
 
-## 6. Deploy do portal Astro
+## 6. Deploy do portal Astro (SSR)
+
+O portal usa `@astrojs/node` (modo standalone): o build compila o servidor e as
+variáveis de ambiente são lidas em runtime. Em produção na VM, use
+`docs/producao-vm.md`. Para rodar manualmente/em outro host Node:
 
 ```bash
 npm ci
+npm run build
 CMS_URL=http://cms:3000 \
 PUBLIC_CMS_URL=https://admin.seudominio.com.br \
 PORTAL_URL=https://admin.seudominio.com.br \
 PUBLIC_SITE_URL=https://www.seudominio.com.br \
-npm run build
+HOST=0.0.0.0 PORT=4321 \
+node ./dist/server/entry.mjs
 ```
 
-Publique `dist/` em CDN/hospedagem estática. Inclui:
+O servidor inclui:
 
-- `sitemap.xml` e `robots.txt` gerados no build;
-- `404.html` próprio;
+- `sitemap.xml` e `robots.txt` servidos dinamicamente;
+- página 404 própria;
 - metatags Open Graph/Twitter e JSON-LD `NewsArticle` nas matérias;
-- páginas `/termos/`, `/privacidade/` e `/cookies/`.
+- páginas `/termos/`, `/privacidade/` e `/cookies/`;
+- conteúdo do CMS refletido a cada requisição (sem rebuild ao publicar).
 
 **O build precisa de `CMS_URL` acessível.** Se o CMS estiver fora do ar, o build
 falha de propósito (melhor falhar do que publicar sem notícias).
@@ -239,7 +246,7 @@ falha de propósito (melhor falhar do que publicar sem notícias).
 
 ## 12. Limitações conhecidas desta versão
 
-- O portal Astro é estático: notícia nova só aparece após novo build/deploy.
+- O portal Astro é SSR (adapter Node): notícia nova aparece imediatamente após publicar no CMS.
 - Convite por e-mail ainda não é disparado automaticamente (só notificação).
 - A classificação pode ser calculada no sistema ou mantida externa, por campeonato.
 - Sem e2e automatizado no navegador; a suíte cobre regras, classificação, ambiente,

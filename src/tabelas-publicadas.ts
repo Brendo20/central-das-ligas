@@ -1,6 +1,6 @@
-import { origemDoCmsPublica } from './cms-url.ts';
+import { origemDoCmsPublica, urlDoCmsInterno } from './cms-url.ts';
 
-const cms = import.meta.env.CMS_URL;
+const cms = urlDoCmsInterno();
 
 export interface LinhaClassificacaoPublica {
   posicao: number;
@@ -61,6 +61,14 @@ export interface TabelaPublica {
 const urlAbsoluta = (caminho?: string | null): string | null =>
   caminho ? (caminho.startsWith('http') ? caminho : `${origemDoCmsPublica()}${caminho}`) : null;
 
+const normalizarTabela = (competicao: TabelaPublica): TabelaPublica => ({
+  ...competicao,
+  logo: urlAbsoluta(competicao.logo),
+  grupos: competicao.grupos ?? [],
+  classificacao: competicao.classificacao ?? [],
+  jogos: competicao.jogos ?? [],
+});
+
 const doPortal = async (): Promise<TabelaPublica[] | null> => {
   if (!cms) return null;
 
@@ -71,13 +79,7 @@ const doPortal = async (): Promise<TabelaPublica[] | null> => {
     const dados = (await resposta.json()) as { competicoes?: TabelaPublica[] };
     if (!Array.isArray(dados.competicoes)) throw new Error('Resposta sem lista de competições.');
 
-    return dados.competicoes.map(competicao => ({
-      ...competicao,
-      logo: urlAbsoluta(competicao.logo),
-      grupos: competicao.grupos ?? [],
-      classificacao: competicao.classificacao ?? [],
-      jogos: competicao.jogos ?? [],
-    }));
+    return dados.competicoes.map(normalizarTabela);
   } catch (erro) {
     console.warn('Classificação no sistema indisponível, tentando rota antiga:', erro instanceof Error ? erro.message : erro);
     return null;
@@ -133,7 +135,23 @@ const lista = async (): Promise<TabelaPublica[]> => {
   }
 };
 
-export const tabelas = await lista();
+export const listarTabelasPublicas = (): Promise<TabelaPublica[]> => lista();
+
+export const carregarTabela = async (slug: string): Promise<TabelaPublica | null> => {
+  if (!cms) return null;
+
+  try {
+    const resposta = await fetch(new URL(`/api/portal/competicoes/${encodeURIComponent(slug)}`, cms), {
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!resposta.ok) return null;
+    const dados = (await resposta.json()) as { competicao?: TabelaPublica };
+    return dados.competicao ? normalizarTabela(dados.competicao) : null;
+  } catch (erro) {
+    console.warn(`Competição ${slug} indisponível no CMS:`, erro instanceof Error ? erro.message : erro);
+    return null;
+  }
+};
 
 export const rotuloDoFormato: Record<string, string> = {
   'pontos-corridos': 'Pontos corridos',

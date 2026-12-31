@@ -1,6 +1,6 @@
-import { origemDoCmsPublica } from './cms-url.ts';
+import { origemDoCmsPublica, urlDoCmsInterno } from './cms-url.ts';
 
-const cms = import.meta.env.CMS_URL;
+const cms = urlDoCmsInterno();
 
 export { portalDoAtleta } from './portal-url.ts';
 
@@ -133,6 +133,11 @@ async function carregarAtletas(): Promise<AtletasDaBusca> {
   }
 }
 
-export const ranking = await carregarRanking();
-export const destaques = await carregarDestaques();
-export const atletasDaBusca = await carregarAtletas();
+export const carregarScout = async () => {
+  const [ranking, destaques, atletasDaBusca] = await Promise.all([
+    carregarRanking(),
+    carregarDestaques(),
+    carregarAtletas(),
+  ]);
+  return { ranking, destaques, atletasDaBusca };
+};

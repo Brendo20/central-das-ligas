@@ -1,7 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { atletasDaBusca, destaques, portalDoAtleta, ranking } from '../../scout-publicado.ts';
+import { carregarScout, portalDoAtleta } from '../../scout-publicado.ts';
 import { MODALIDADES, POSICOES } from '../../dominio-publico.ts';
+
+const { atletasDaBusca, destaques, ranking } = await carregarScout();
 
 const { linhas, atualizadoEm, fonte } = ranking;
 const { lista: maisCurtidos, fonte: fonteDestaques } = destaques;

@@ -1,6 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { equipes } from '../../equipes-publicadas.ts';
+import { listarEquipesPublicas } from '../../equipes-publicadas.ts';
+
+const equipes = await listarEquipesPublicas();
 
 const ligas = [...new Set(equipes.map(equipe => equipe.liga).filter(Boolean))] as string[];
 const categorias = [...new Set(equipes.map(equipe => equipe.categoria).filter(Boolean))] as string[];

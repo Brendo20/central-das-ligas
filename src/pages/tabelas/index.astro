@@ -1,6 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { rotuloDoFormato, tabelas } from '../../tabelas-publicadas.ts';
+import { listarTabelasPublicas, rotuloDoFormato } from '../../tabelas-publicadas.ts';
+
+const tabelas = await listarTabelasPublicas();
 
 const iniciais = (nome: string) =>
   nome.split(/\s+/).filter(Boolean).slice(0, 2).map(parte => parte[0]?.toUpperCase() ?? '').join('');

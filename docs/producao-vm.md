@@ -197,7 +197,7 @@ docker exec portais-caddy caddy reload --config /etc/caddy/Caddyfile --adapter c
    flag `notificacoes-email` no admin.
 4. Testar upload no admin: a imagem deve abrir em
    `https://midia.centraldasligas.com.br/midia/<arquivo>` e aparecer no portal
-   após `docker compose -f docker-compose.prod.yml --env-file .env.prod restart portal`.
+   imediatamente (SSR), sem rebuild nem restart.
 5. Testar geração de card (`/api/cards/<id>`): a foto vem do R2.
 
 ### Cron da fila de e-mail (host)
@@ -214,8 +214,9 @@ git pull --ff-only
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 ```
 
-O `portal` é estático: **notícia/equipe/tabela nova só aparece após reiniciar o
-`portal`** (`docker compose -f docker-compose.prod.yml --env-file .env.prod restart portal`).
+O `portal` é **SSR** (`@astrojs/node` standalone): consulta o CMS a cada
+requisição, então notícia/equipe/tabela publicada no admin aparece no site na
+hora, sem rebuild nem restart do container.
 
 ## 8. Operação e backup
 
@@ -226,7 +227,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail 100 c
 
 # backup do banco (antes de qualquer migração)
 mkdir -p /srv/portais/backups
-docker exec -T portais-postgres pg_dump -U portal_central_ligas_prod_user -d portal_central_ligas_prod --format=custom \
+docker exec portais-postgres pg_dump -U portal_central_ligas_prod_user -d portal_central_ligas_prod --format=custom \
   > /srv/portais/backups/central-das-ligas-prod-$(date +%F).dump
 
 # backup do .env.prod (fora do Git)

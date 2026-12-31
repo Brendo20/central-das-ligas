@@ -1,9 +1,9 @@
 import { ligas as ligasDemo } from './ligas.js';
 import { noticias as noticiasDemo } from './noticias.js';
 
-import { origemDoCmsPublica } from './cms-url.ts';
+import { origemDoCmsPublica, urlDoCmsInterno } from './cms-url.ts';
 
-const cms = import.meta.env.CMS_URL;
+const cms = urlDoCmsInterno();
 
 const urlAbsoluta = (caminho?: string | null): string | null => {
   if (!caminho) return null;
@@ -90,7 +90,7 @@ const normalizarLiga = (liga: LigaResumo): LigaResumo => ({
   cor: liga.cor || '#281044',
 });
 
-const carregarLigas = async (): Promise<LigaResumo[]> => {
+export const carregarLigas = async (): Promise<LigaResumo[]> => {
   if (!cms) return demoResumo();
 
   try {
@@ -105,8 +105,6 @@ const carregarLigas = async (): Promise<LigaResumo[]> => {
     return [];
   }
 };
-
-export const ligas = await carregarLigas();
 
 export const carregarLiga = async (slug: string): Promise<LigaDetalhe | null> => {
   if (!cms) {

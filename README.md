@@ -4,8 +4,8 @@ Protótipo editorial de Fut7 amador. Requer Node.js 22 ou superior.
 
 - `npm ci` instala as dependências.
 - `npm run dev` inicia o servidor local.
-- `npm run build` gera a versão estática em `dist/`.
-- `npm run preview` serve a versão gerada.
+- `npm run build` compila o portal em SSR (adapter Node) em `dist/`.
+- `npm run preview` serve a versão gerada; em produção o container roda `node ./dist/server/entry.mjs`.
 
 As matérias fictícias ficam em `src/noticias.js`. As fotos de referência são servidas pelo Unsplash e precisam de conexão. A identidade visual usa variáveis em `src/portal.css`.
 
@@ -13,7 +13,7 @@ O recorte e seus critérios estão em [docs/especificacao.md](docs/especificacao
 
 **Para publicar em produção, siga [docs/producao.md](docs/producao.md)** — variáveis, PostgreSQL, migrações, storage, e-mail, cron, deploy, backup e checklist de go-live. Para produção na mesma VM com Docker Compose e Cloudflare R2, use [docs/producao-vm.md](docs/producao-vm.md).
 
-O portal público tem uma aba **Scout** (`/scout/`) com o ranking oficial. Ao gerar a versão estática com `CMS_URL`, a página consome `GET /api/ranking`; sem `CMS_URL`, mostra o aviso de ranking indisponível.
+O portal público roda em **SSR** (`@astrojs/node`, modo standalone): cada página consulta o CMS no momento da requisição usando `CMS_URL`, então conteúdo publicado no admin aparece imediatamente, sem rebuild nem restart. Tem uma aba **Scout** (`/scout/`) com o ranking oficial (`GET /api/ranking`); sem `CMS_URL`, mostra o aviso de ranking indisponível e os dados de demonstração.
 
 A agenda continua no projeto em `/agenda/`, mas está fora dos menus. No lugar dela, **Tabelas** (`/tabelas/`) lista os campeonatos com paginação e link para a tabela oficial.
 
@@ -118,7 +118,7 @@ docker compose -f docker-compose.homolog.yml --env-file .env.homolog up -d --bui
 - Portal público: `https://central-das-ligas-hml.estacaolab.com.br`
 - CMS/Admin + portal do atleta: `https://central-das-ligas-admin-hml.estacaolab.com.br`
 
-O container do CMS roda `migrar` (migração PostgreSQL versionada em `cms/migrations`), `semear` (flags + superadmin verificado) e `next start`. O portal aguarda o CMS, faz o build do Astro e serve o `dist/`. Atualizações: `sh deploy/atualizar-homolog.sh`. Guia completo (banco, Caddy, backup, cron e troubleshooting) em [docs/homologacao.md](docs/homologacao.md).
+O container do CMS roda `migrar` (migração PostgreSQL versionada em `cms/migrations`), `semear` (flags + superadmin verificado) e `next start`. O portal sobe em SSR (adapter Node) e consulta o CMS a cada requisição — publicar no admin reflete no site na hora, sem rebuild. Atualizações: `sh deploy/atualizar-homolog.sh`. Guia completo (banco, Caddy, backup, cron e troubleshooting) em [docs/homologacao.md](docs/homologacao.md).
 
 ## Piloto editorial local
 
@@ -132,15 +132,22 @@ npm --prefix cms run dev
 
 Acesse http://127.0.0.1:3000/admin, crie o primeiro usuário local e cadastre uma notícia com slug único. Escolha uma liga e salve como rascunho para verificar a separação do conteúdo público. Depois publique a matéria.
 
-Em outro terminal, gere a versão estática conectada ao painel:
+Em outro terminal, suba o portal conectado ao painel (SSR):
+
+```powershell
+$env:CMS_URL = 'http://127.0.0.1:3000'
+npm run dev
+```
+
+Ou gere e rode o build de produção:
 
 ```powershell
 $env:CMS_URL = 'http://127.0.0.1:3000'
 npm run build
-npm run preview
+node ./dist/server/entry.mjs
 ```
 
-Após publicar alterações, rode o build novamente. Sem CMS_URL, o portal usa as notícias demonstrativas. O piloto usa SQLite local e as ligas já existentes no portal.
+Publicou ou alterou algo no painel? Basta recarregar a página — o portal consulta o CMS a cada requisição. Sem CMS_URL, o portal usa as notícias demonstrativas. O piloto usa SQLite local e as ligas já existentes no portal.
 
 ## Painel: fundação de atletas, scout e notificações
 

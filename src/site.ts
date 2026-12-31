@@ -1,5 +1,7 @@
+import { lerEnv } from './ambiente.ts';
+
 /** Endereço público do portal, usado em canonical, sitemap e Open Graph. */
-export const site = (import.meta.env.PUBLIC_SITE_URL ?? 'http://localhost:4321').replace(/\/+$/, '');
+export const site = lerEnv('PUBLIC_SITE_URL', 'http://localhost:4321').replace(/\/+$/, '');
 
 export const nomeDoSite = 'Central das Ligas';
 
@@ -17,10 +19,10 @@ export const urlAbsoluta = (caminhoOuUrl?: string | null): string => {
 
 /** Dados institucionais das páginas legais. Sobrescreva por ambiente. */
 export const dadosLegais = {
-  empresa: import.meta.env.PUBLIC_EMPRESA ?? 'Central das Ligas',
-  cnpj: import.meta.env.PUBLIC_CNPJ ?? 'a informar',
-  contato: import.meta.env.PUBLIC_CONTATO ?? 'contato@centraldasligas.com.br',
-  encarregado: import.meta.env.PUBLIC_ENCARREGADO ?? 'privacidade@centraldasligas.com.br',
-  foro: import.meta.env.PUBLIC_FORO ?? 'comarca da sede da empresa',
-  atualizadoEm: import.meta.env.PUBLIC_LEGAL_ATUALIZADO_EM ?? '18 de dezembro de 2026',
+  empresa: lerEnv('PUBLIC_EMPRESA', 'Central das Ligas'),
+  cnpj: lerEnv('PUBLIC_CNPJ', 'a informar'),
+  contato: lerEnv('PUBLIC_CONTATO', 'contato@centraldasligas.com.br'),
+  encarregado: lerEnv('PUBLIC_ENCARREGADO', 'privacidade@centraldasligas.com.br'),
+  foro: lerEnv('PUBLIC_FORO', 'comarca da sede da empresa'),
+  atualizadoEm: lerEnv('PUBLIC_LEGAL_ATUALIZADO_EM', '18 de dezembro de 2026'),
 };

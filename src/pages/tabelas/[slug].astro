@@ -1,14 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Classificacao from '../../components/Classificacao.astro';
-import { rotuloDaFase, rotuloDoFormato, tabelas, type JogoPublico } from '../../tabelas-publicadas.ts';
-
-export async function getStaticPaths() {
-  return tabelas.map(tabela => ({ params: { slug: tabela.slug } }));
-}
+import { carregarTabela, rotuloDaFase, rotuloDoFormato, type JogoPublico } from '../../tabelas-publicadas.ts';
 
 const { slug } = Astro.params;
-const tabela = tabelas.find(item => item.slug === slug);
+const tabela = await carregarTabela(slug ?? '');
 
 if (!tabela) {
   return Astro.redirect('/tabelas/');

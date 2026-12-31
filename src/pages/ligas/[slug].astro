@@ -1,11 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { carregarLiga, ligas } from '../../ligas-publicadas.ts';
+import { carregarLiga } from '../../ligas-publicadas.ts';
 import { estiloDaImagem, fotoDaNoticia } from '../../imagens-noticia.ts';
-
-export async function getStaticPaths() {
-  return ligas.map(liga => ({ params: { slug: liga.slug } }));
-}
 
 const { slug } = Astro.params;
 const liga = await carregarLiga(slug ?? '');

@@ -1,8 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import { noticias } from '../noticias-publicadas.js';
+import { carregarNoticias } from '../noticias-publicadas.js';
 import { estiloDaImagem, fotoDaNoticia } from '../imagens-noticia.ts';
-const destaques = noticias.filter(noticia => noticia.foto).slice(0, 3);
+const noticias = await carregarNoticias();
+const destaques = noticias.filter(noticia => fotoDaNoticia(noticia)).slice(0, 3);
 ---
 <Base titulo="Notícias de Fut7 amador">
   <h1 class="so-leitor">Notícias de Fut7 amador</h1>

@@ -1,6 +1,6 @@
-import { origemDoCmsPublica } from './cms-url.ts';
+import { origemDoCmsPublica, urlDoCmsInterno } from './cms-url.ts';
 
-const cms = import.meta.env.CMS_URL;
+const cms = urlDoCmsInterno();
 export { portalDoAtleta } from './portal-url.ts';
 
 export interface EquipeResumo {
@@ -120,4 +120,3 @@ export async function carregarEquipe(slug: string): Promise<EquipeDetalhe | null
   }
 }
 
-export const equipes = await listarEquipesPublicas();
