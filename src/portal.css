@@ -28,18 +28,21 @@ h1 { margin: 8px 0 24px; font-size: clamp(2.6rem, 6vw, 5rem); line-height: 1; le
 .manchete:first-child { grid-row: span 2; }
 .manchete img, .manchete::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
 .manchete::after { content: ''; background: linear-gradient(to top, #140a20f5 0%, #140a20c9 25%, #140a2066 49%, transparent 76%); }
-.manchete h2 { margin: 0; padding: 20px; font-size: clamp(1.4rem, 2.6vw, 2.25rem); line-height: 1.06; letter-spacing: -.04em; text-shadow: 0 2px 8px #140a20cc; }
-.manchete:first-child h2 { font-size: clamp(2.1rem, 4vw, 3.5rem); }
+.manchete h2 { margin: 0; padding: 20px; font-size: clamp(1rem, 1.6vw, 1.25rem); line-height: 1.15; letter-spacing: -.02em; text-shadow: 0 2px 8px #140a20cc; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.manchete:first-child h2 { padding: 24px; font-size: clamp(1.35rem, 2.4vw, 2rem); line-height: 1.15; letter-spacing: -.02em; }
 img { display: block; object-fit: cover; }
 #ultimas h2 { margin: 38px 0 0; border-bottom: 3px solid var(--violeta); }
 .noticia { display: flex; gap: 18px; align-items: center; padding-block: 14px; border-bottom: 1px solid var(--linha); color: var(--violeta); text-decoration: none; }
-.noticia h3 { margin: 0; }
+.noticia h3 { margin: 0; font-size: clamp(1.05rem, 1.8vw, 1.25rem); line-height: 1.25; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .noticia img { width: min(32%, 200px); aspect-ratio: 4 / 3; }
 .manchete:hover h2, .noticia:hover h3 { text-decoration: underline; }
-article { max-width: 760px; margin-inline: auto; font-size: 1.2rem; }
+article { max-width: 760px; margin-inline: auto; font-size: 1.125rem; line-height: 1.7; }
+article h1 { font-size: clamp(1.75rem, 3.6vw, 2.6rem); line-height: 1.12; letter-spacing: -.025em; text-wrap: balance; max-width: 24ch; margin-bottom: 12px; }
+.materia-data { margin: 0 0 18px; color: var(--cinza); font-size: .82rem; }
 article a { color: var(--violeta); }
 article p { white-space: pre-line; }
-article img { width: 100%; aspect-ratio: 16 / 9; background: var(--roxo); object-position: 50% 30%; }
+article p + p { margin-top: 1em; }
+article img { width: 100%; aspect-ratio: 16 / 9; background: var(--roxo); object-position: 50% 30%; border-radius: 8px; }
 footer { padding-block: 20px; border-top: 1px solid var(--linha); }
 .rodape-institucional { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; font-size: .82rem; color: var(--cinza); }
 .rodape-institucional p { margin: 0; }

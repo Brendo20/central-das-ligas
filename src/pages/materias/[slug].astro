@@ -45,6 +45,11 @@ const dadosEstruturados = noticia
     <article>
       {!lerEnv('CMS_URL') && <p class="edicao">Matéria fictícia</p>}
       <h1>{noticia.titulo}</h1>
+      {noticia.createdAt && (
+        <p class="materia-data">
+          {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(noticia.createdAt))}
+        </p>
+      )}
       {imagem && <img src={imagem} alt="" style={estiloDaImagem(noticia)} />}
       {(noticia.texto ?? '').split(/\n\s*\n/).filter(paragrafo => paragrafo.trim()).map(paragrafo => <p>{paragrafo}</p>)}
     </article>
